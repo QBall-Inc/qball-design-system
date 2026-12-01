@@ -672,6 +672,191 @@
           pageFits;
   });
 
+  // ---- Batch 4: DS-28 several lines, DS-29 budget card, DS-30 five across, DS-31 line stack, DS-32 plain badge
+  var lines = {
+    type: "line",
+    title: "D:lines",
+    daily: true,
+    series: [
+      { key: "a", label: "D:la", color: "c6" },
+      { key: "b", label: "D:lb", color: "c3" },
+    ],
+    data: days(10, function (d, i) {
+      return { t: d, v: { a: 20 + i, b: i === 4 ? null : 2 + (i % 3) } };
+    }),
+  };
+  probe("DS-28 several series on one scale: a line, a key and a column each", function () {
+    var el = host("chart-lines");
+    var ch = C.mount(el, Object.assign({}, lines, { area: true }));
+    var lns = $$("path.mcc-line", el).length;
+    var areas = $$("path.mcc-area", el).length;
+    var keys = $$(".mcc-key", el).length;
+    var root = $("svg[role=img]", el);
+    var said = (root && root.getAttribute("aria-label")) || "";
+    var items = (said.match(/\[\[summary\.linesItem\]\]/g) || []).length;
+    ch.setTable(true);
+    var cols = $$(".mcc-dt thead th", el).length;
+    var bare = host("chart-lines-bare");
+    C.mount(bare, lines);
+    var noArea = $$("path.mcc-area", bare).length;
+    return lns === 2 &&
+      areas === 2 &&
+      keys === 2 &&
+      said.indexOf("[[summary.lines]]") === 0 &&
+      items === 2 &&
+      cols === 3 &&
+      noArea === 0
+      ? true
+      : "lines " +
+          lns +
+          ", areas " +
+          areas +
+          "/" +
+          noArea +
+          ", keys " +
+          keys +
+          ", columns " +
+          cols +
+          ", summary " +
+          JSON.stringify(said);
+  });
+  probe("DS-29 budget card: bare meter, near and over number, facts grid", function () {
+    var m = $("#bmeter");
+    C.mount(m, {
+      type: "meter",
+      title: "D:budget",
+      head: false,
+      format: "money",
+      data: { value: 40, max: 50, alertAt: 90 },
+    });
+    var head = $$(".meter__head", m).length;
+    var track = $(".meter__track", m);
+    var near = css($("#bnum-near .stat__value"), "color");
+    var over = css($("#bnum-over .stat__value"), "color");
+    var wantNear = resolved("color", "var(--data-warn)");
+    var wantOver = resolved("color", "var(--data-down)");
+    var size = css($("#bnum-near .stat__value"), "font-size");
+    var cols = css($("#bfacts"), "grid-template-columns").split(" ").filter(Boolean).length;
+    var wantCols = window.innerWidth > 760 ? 4 : 2;
+    return head === 0 &&
+      track &&
+      track.getAttribute("aria-label") &&
+      near === wantNear &&
+      over === wantOver &&
+      near !== over &&
+      size === "32px" &&
+      cols === wantCols
+      ? true
+      : "head " +
+          head +
+          ", near " +
+          near +
+          " want " +
+          wantNear +
+          ", over " +
+          over +
+          " want " +
+          wantOver +
+          ", size " +
+          size +
+          ", fact columns " +
+          cols +
+          " want " +
+          wantCols;
+  });
+  probe("DS-30 five across: 5, 3 or 2 columns, the fifth across both on a phone", function () {
+    var grid = $("#stats5");
+    var cols = css(grid, "grid-template-columns").split(" ").filter(Boolean).length;
+    var want = window.innerWidth > 1100 ? 5 : window.innerWidth > 760 ? 3 : 2;
+    var fifth = $("#stats5-fifth").getBoundingClientRect().width;
+    var full = grid.getBoundingClientRect().width;
+    var spans = Math.abs(fifth - full) < 1;
+    return cols === want && (want !== 2 || spans)
+      ? true
+      : "columns " + cols + " want " + want + ", fifth " + fifth + " of " + full;
+  });
+  probe("DS-31 line stack: 14 px apart, key row parts, 110 px lines", function () {
+    ["ls-line1", "ls-line2"].forEach(function (id, i) {
+      C.mount($("#" + id), {
+        type: "line",
+        title: "D:ls" + i,
+        daily: true,
+        height: 110,
+        legend: false,
+        series: [{ key: "v", label: "D:ls" + i, color: i ? "c3" : "c6" }],
+        data: days(10, function (d, k) {
+          return { t: d, v: (i ? 2 : 200) + k };
+        }),
+      });
+    });
+    var gap = css($("#linestack"), "row-gap");
+    var name = css($("#ls-name"), "font-size");
+    var nameColour = css($("#ls-name"), "color");
+    var wantColour = resolved("color", "var(--text-secondary)");
+    var total = css($("#ls-total"), "font-family");
+    var wantFont = resolved("font-family", "var(--font-display)");
+    var heights = $$("#linestack svg[role=img]").map(function (s) {
+      return s.getAttribute("height");
+    });
+    return gap === "14px" &&
+      name === "12px" &&
+      nameColour === wantColour &&
+      total === wantFont &&
+      heights.length === 2 &&
+      heights.every(function (h) {
+        return h === "110";
+      })
+      ? true
+      : "gap " +
+          gap +
+          ", name " +
+          name +
+          " " +
+          nameColour +
+          ", total font " +
+          total +
+          ", heights " +
+          JSON.stringify(heights);
+  });
+  probe("DS-32 a plain badge takes the opposite step; a toned one keeps its tint", function () {
+    var page = css($("#badge-page"), "background-color");
+    var card = css($("#badge-card"), "background-color");
+    var tone = css($("#badge-tone"), "background-color");
+    var surface = resolved("background-color", "var(--bg-surface)");
+    var primary = resolved("background-color", "var(--bg-primary)");
+    var tint = resolved("background-color", "var(--data-up-bg)");
+    return page === surface && card === primary && page !== card && tone === tint
+      ? true
+      : "page " +
+          page +
+          " want " +
+          surface +
+          ", card " +
+          card +
+          " want " +
+          primary +
+          ", toned " +
+          tone +
+          " want " +
+          tint;
+  });
+  probe("DS-21 a listed zone gets its own tag and hours", function () {
+    var zone = "America/Los_Angeles";
+    C.configure({ zones: { "America/Los_Angeles": "[[zone.listed]]" } });
+    var t = Date.UTC(2026, 10, 1, 12, 0);
+    var want = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(t));
+    var tag = C.fmt.zoneTag(zone);
+    var got = C.fmt.time(t, zone);
+    return tag === "[[zone.listed]]" && got === want
+      ? true
+      : "tag " + tag + ", time " + got + " want " + want;
+  });
+
   // ---- DS-21 neutrality: every word the kit shows or speaks came from a label marker or the page's data
   probe("DS-21 the kit writes no words of its own", function () {
     charts.bars.setTable(true); // the table view and its toggle carry words too

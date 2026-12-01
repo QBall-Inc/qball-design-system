@@ -100,7 +100,9 @@ window.SMOKE_LABELS = {
     "chip.hourly": "[[chip.hourly]]",
     "chip.daily": "[[chip.daily]]",
     "chip.prelim": "[[chip.prelim]]",
-    "chip.stale": "[[chip.stale]]"
+    "chip.stale": "[[chip.stale]]",
+    "summary.linesItem": "[[summary.linesItem]] {label} {total}",
+    "summary.lines": "[[summary.lines]] {title} {list}"
   },
   "ui": {
     "range.summary": "[[range.summary]] {from} {to} {n}",

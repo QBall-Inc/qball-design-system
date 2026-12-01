@@ -55,6 +55,12 @@ const PROBES = [
   "DS-25 page-head control row: filter left, range right (stacked on a phone)",
   "DS-26 stat row columns follow the width",
   "DS-27 compact table scrolls in its wrapper, never the page",
+  "DS-28 several series on one scale: a line, a key and a column each",
+  "DS-29 budget card: bare meter, near and over number, facts grid",
+  "DS-30 five across: 5, 3 or 2 columns, the fifth across both on a phone",
+  "DS-31 line stack: 14 px apart, key row parts, 110 px lines",
+  "DS-32 a plain badge takes the opposite step; a toned one keeps its tint",
+  "DS-21 a listed zone gets its own tag and hours",
   "DS-21 the kit writes no words of its own",
 ];
 
@@ -93,8 +99,8 @@ for (const theme of ["light", "dark"]) {
       const failed = Object.entries(smoke.results).filter(([, r]) => !r.ok);
       expect(failed, "probe failures").toEqual([]);
       expect(smoke.versions, "script versions match the kit manifest").toEqual({
-        charts: manifest.scripts,
-        ui: manifest.scripts,
+        charts: manifest.scripts["components/lib/mc-charts.js"],
+        ui: manifest.scripts["components/lib/mc-ui.js"],
       });
 
       // M2 layout probes that depend on the viewport (DS-09 rail, DS-12 phone layout)

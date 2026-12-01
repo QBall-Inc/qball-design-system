@@ -1,9 +1,9 @@
-/* MCCharts 1.4.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
+/* MCCharts 1.5.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
    page passes (the ChartKit README lists the keys).
-   API: MCCharts.configure({ labels, timeZone, tzLabel, locale })   once per page; spec.labels overrides per chart
+   API: MCCharts.configure({ labels, timeZone, tzLabel, zones, locale })   once per page; spec.labels overrides per chart
         MCCharts.mount(el, spec) -> { el, update(data), setTable(on), destroy(), openStep(i) }
         MCCharts.fmt.*  number, time and unit formatting
         MCCharts.chip(state, text), MCCharts.tz(zone), MCCharts.stateWord(state) */
@@ -51,7 +51,7 @@
      The kit holds no wording. Every visible or spoken string is a label the page passes:
      MCCharts.configure({ labels: { 'table.show': '…', … }, timeZone: 'America/New_York', tzLabel: 'New York', locale: 'en-US' })
      once per page, and spec.labels on one chart to override. A missing key renders nothing and warns once. */
-  var CONF = { labels: {}, timeZone: 'UTC', tzLabel: null, locale: 'en-US' };
+  var CONF = { labels: {}, timeZone: 'UTC', tzLabel: null, zones: {}, locale: 'en-US' };
   var warned = {};
   function warnOnce(key) {
     if (warned[key]) return; warned[key] = true;
@@ -73,8 +73,9 @@
     if (o.labels) for (var k in o.labels) CONF.labels[k] = o.labels[k];
     if (o.timeZone) CONF.timeZone = o.timeZone;
     if (o.tzLabel != null) CONF.tzLabel = o.tzLabel;
+    if (o.zones) for (var z in o.zones) CONF.zones[z] = o.zones[z];
     if (o.locale) CONF.locale = o.locale;
-    return { labels: CONF.labels, timeZone: CONF.timeZone, tzLabel: CONF.tzLabel, locale: CONF.locale };
+    return { labels: CONF.labels, timeZone: CONF.timeZone, tzLabel: CONF.tzLabel, zones: CONF.zones, locale: CONF.locale };
   }
 
   /* ---------- Formatting rules (section 4 of the brief) ---------- */
@@ -166,10 +167,17 @@
     day: function (d) { if (typeof d === 'number') d = zonedDay(d); return d ? String(d).slice(5) : DASH; },   /* 11-29; an instant reads as its day in the page's zone */
     dayLong: function (d) { return d || DASH; },                             /* 2026-11-29 */
     dayName: function (d) { var p = dayParts(d); return dowName(p.dow) + ' ' + p.m + '-' + p.d; }, /* Sun 11-29 */
-    /* times from epoch ms: zone 'UTC', or anything else (or nothing) for the page's configured zone */
+    /* times from epoch ms: zone 'UTC'; an IANA name listed in configure({ zones }) (a chart in another zone, with its
+       own tag); or nothing for the page's configured zone */
     time: function (t, zone) { var p = zoned(t, zone); return p.hh + ':' + p.mm; },
     dateTime: function (t, zone) { var p = zoned(t, zone); return p.y + '-' + p.m + '-' + p.d + ' ' + p.hh + ':' + p.mm + ' ' + fmt.zoneTag(zone); },
-    zoneTag: function (zone) { if (zone === 'UTC') return 'UTC'; if (CONF.tzLabel == null) { warnOnce('tzLabel'); return ''; } return CONF.tzLabel; },
+    zoneTag: function (zone) {
+      if (zone === 'UTC') return 'UTC';
+      if (zone && CONF.zones[zone] != null) return CONF.zones[zone];
+      if (zone && zone !== 'NY' && zone !== CONF.timeZone) warnOnce('zones.' + zone);   /* a zone nobody configured */
+      if (CONF.tzLabel == null) { warnOnce('tzLabel'); return ''; }
+      return CONF.tzLabel;
+    },
     label: function (s) { /* a data key made readable: DESKTOP -> Desktop, external-blog -> External blog */
       if (!s) return DASH;
       var t = String(s).replace(/[-_]+/g, ' ').toLowerCase();
@@ -181,11 +189,12 @@
       catch (e) { return String(code).toUpperCase(); }
     }
   };
+  function zoneName(zone) { return zone === 'UTC' ? 'UTC' : (zone && CONF.zones[zone] != null ? zone : CONF.timeZone); }
   function zoned(t, zone) {
-    var d = new Date(t);
-    if (zone !== 'UTC' && CONF.timeZone !== 'UTC') {
+    var d = new Date(t), tzn = zoneName(zone);
+    if (tzn !== 'UTC') {
       var parts = {};
-      new Intl.DateTimeFormat('en-US', { timeZone: CONF.timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      new Intl.DateTimeFormat('en-US', { timeZone: tzn, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
         .formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
       return { y: parts.year, m: parts.month, d: parts.day, hh: parts.hour, mm: parts.minute };
     }
@@ -219,7 +228,7 @@
   function dayMs(d) { return dayParts(d).t; }
   /* the zone's offset from UTC at instant t, in ms (e.g. -5 h, or -4 h in summer) */
   function zoneOffset(t, zone) {
-    if (zone === 'UTC') return 0;
+    if (zoneName(zone) === 'UTC') return 0;
     var p = zoned(t, zone);
     return Date.UTC(+p.y, +p.m - 1, +p.d, +p.hh, +p.mm) - Math.floor(t / 60000) * 60000;
   }
@@ -598,7 +607,58 @@
   }
 
   /* ---------- Line / area ---------- */
+  /* ---------- Several lines on one shared scale (DS-28) ----------
+     When spec.series has more than one entry: rows { t, v: { <series key>: number } }; every series is its own line
+     on one y scale fitted to the largest value of any series; a null breaks that series' line only.
+     spec.area shades under each line (12%). Legend: one key per series; tooltip: every series' value; table: one
+     column per series. Labels: summary.lines {title} {list}, summary.linesItem {label} {total}. */
+  function renderLines(c, W) {
+    var s = c.spec, series = seriesOf(s), small = c.size === 'small';
+    var H = small ? (s.height || 44) : (s.height || (c.phone ? 170 : 220));
+    var f = formatter(s.format), af = axisFmt(s);
+    var pts = s.data.map(function (d) { return { t: toMs(d.t), v: d.v || {}, d: d }; });
+    var max = 0; pts.forEach(function (p) { series.forEach(function (se) { var v = p.v[se.key]; if (v != null) max = Math.max(max, v); }); });
+    var nt = niceTicks(max, c.phone ? 3 : 4, (s.format || 'count') === 'count');
+    var M = small ? { l: 1, r: 2, t: 3, b: 3 } : { l: leftPad(c, nt.ticks, af), r: 8, t: 8, b: 20 };
+    var list = series.map(function (se) {
+      var sum = pts.reduce(function (n, p) { return n + (p.v[se.key] || 0); }, 0);
+      return c.t('summary.linesItem', { label: se.label, total: f(sum) });
+    }).join(', ');
+    var sv = c.svgRoot(W, H, c.t('summary.lines', { title: s.title || '', list: list }));
+    var t0 = pts[0].t, t1 = pts[pts.length - 1].t, pad = s.daily ? 43200000 : 0;
+    var x = linear(t0 - pad, t1 + pad, M.l, W - M.r), y = linear(0, nt.max, H - M.b, M.t), base = H - M.b;
+    if (!small) yAxis(c, svg('g', null, sv), nt.ticks, y, M.l, W - M.r, af);
+    series.forEach(function (se) {
+      var gl = svg('g', { 'class': 'mcc-' + se.color }, sv), d = '', area = '', run = [];
+      /* one run per stretch without a null: the line moves to each run, the area closes each run to the base */
+      function close() {
+        if (!run.length) return;
+        var seg = run.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
+        d += seg + ' ';
+        area += seg + ' L' + run[run.length - 1][0].toFixed(1) + ' ' + base + ' L' + run[0][0].toFixed(1) + ' ' + base + ' Z ';
+        run = [];
+      }
+      pts.forEach(function (p) { var v = p.v[se.key]; if (v == null) close(); else run.push([x(p.t), y(v)]); });
+      close();
+      if (s.area && area) svg('path', { d: area, 'class': 'mcc-area' }, gl);
+      if (d) svg('path', { d: d, 'class': 'mcc-line' }, gl);
+    });
+    if (!small) timeAxis(c, sv, x, t0, t1, s, M, H, W);
+    c.legendItems(series.map(function (se) { return { cls: 'mcc-' + se.color, label: se.label }; }));
+    c.crossY = [M.t, base];
+    c.points = pts.map(function (p, k) {
+      var top = 0; series.forEach(function (se) { var v = p.v[se.key]; if (v != null) top = Math.max(top, v); });
+      return { key: k, x: x(p.t), y: y(top), title: (s.daily ? fmt.dayName(p.d.t) + ' · ' + fmt.zoneTag(s.zone) : fmt.dateTime(p.t, s.zone)),
+        rows: series.map(function (se) { var v = p.v[se.key]; return { cls: 'mcc-' + se.color, label: se.label, value: v == null ? DASH : f(v) }; }), datum: p.d };
+    });
+    c.hit = function (px) {
+      var best = -1, bd = Infinity;
+      c.points.forEach(function (p, k) { var dd = Math.abs(p.x - px); if (dd < bd) { bd = dd; best = k; } });
+      if (best < 0) return null; c.focus = best; return c.points[best];
+    };
+  }
   function renderLine(c, W) {
+    if (seriesOf(c.spec).length > 1) return renderLines(c, W);
     var s = c.spec, data = s.data, small = c.size === 'small', se = seriesOf(s)[0];
     var H = small ? (s.height || 44) : (s.height || (c.phone ? 170 : 200));
     var f = formatter(s.format), af = axisFmt(s), flags = {};
@@ -697,6 +757,15 @@
     return txt + '.';
   }
   function tableLine(c, wrap) {
+    var ser = seriesOf(c.spec);
+    if (ser.length > 1) {                 /* several lines: one column per series (DS-28) */
+      var s0 = c.spec, fm = formatter(s0.format), tt = el('table', 'dt mcc-dt', null, wrap), h = el('tr', null, null, el('thead', null, null, tt));
+      el('th', null, c.t(s0.daily ? 'th.day' : 'th.time', { zone: fmt.zoneTag(s0.zone) }), h); ser.forEach(function (x) { el('th', 'num', x.label, h); });
+      var bd = el('tbody', null, null, tt);
+      s0.data.forEach(function (d) { var tr = el('tr', null, null, bd); el('td', null, s0.daily ? d.t : fmt.dateTime(toMs(d.t), s0.zone), tr);
+        ser.forEach(function (x) { var v = (d.v || {})[x.key]; el('td', 'num', v == null ? DASH : fm(v), tr); }); });
+      return;
+    }
     var s = c.spec, f = formatter(s.format), se = seriesOf(s)[0];
     var t = el('table', 'dt mcc-dt', null, wrap), hr = el('tr', null, null, el('thead', null, null, t));
     el('th', null, c.t(s.daily ? 'th.day' : 'th.time', { zone: fmt.zoneTag(s.zone) }), hr); el('th', 'num', se.label, hr);
@@ -949,9 +1018,11 @@
     var pct = d.max ? d.value / d.max * 100 : 0, alert = d.alertAt; /* alertAt: percent of max */
     var state = alert != null && pct >= alert ? 'over' : (alert != null && pct >= alert * 0.85 ? 'warn' : '');
     var m = el('div', 'meter mcc-meter' + (state ? ' meter--' + state : ''), null, c.plot);
-    var head = el('div', 'meter__head', null, m);
-    el('span', 'meter__label', s.title, head);
-    el('span', 'meter__val', s.valueText || c.t('meter.value', { value: s.format === 'size' ? withSep(d.value) : f(d.value), max: f(d.max), pct: fmt.pct(pct) }), head);
+    if (s.head !== false) {   /* head: false (DS-29) drops the label / value row where a headline above already says it */
+      var head = el('div', 'meter__head', null, m);
+      el('span', 'meter__label', s.title, head);
+      el('span', 'meter__val', s.valueText || c.t('meter.value', { value: s.format === 'size' ? withSep(d.value) : f(d.value), max: f(d.max), pct: fmt.pct(pct) }), head);
+    }
     var bar = el('div', 'mcc-meter__bar', null, m);
     var track = el('div', 'meter__track', null, bar);
     track.setAttribute('role', 'meter');
@@ -1137,6 +1208,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.4.0'
+    version: '1.5.0'
   };
 })(window);

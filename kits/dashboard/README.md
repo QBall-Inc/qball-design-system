@@ -58,6 +58,7 @@ MCUI.configure({ labels: { "rail.collapse": "…" }, timeZone: "Europe/Paris" })
 ```
 
 - `timeZone` is an IANA zone name. It defaults to `UTC`.
+- A chart that counts in another zone names it in its spec (`zone: "Asia/Tokyo"`). List that zone and its tag once in `MCCharts.configure({ zones: { "Asia/Tokyo": "Tokyo" } })`; an unlisted zone falls back to the page zone and logs one warning.
 - A missing label key renders nothing and logs one console warning that names the key.
 - The design system's ChartKit and AppShell component pages list every key.
 - Timeline steps take a stable `kind` (`model`, `search`, `gate` or `profile`). The colour follows the kind, never the label.
