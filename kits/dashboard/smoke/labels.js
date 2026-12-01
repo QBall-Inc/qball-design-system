@@ -62,6 +62,8 @@ window.SMOKE_LABELS = {
     "strip.min": "[[strip.min]]",
     "strip.max": "[[strip.max]]",
     "strip.n": "[[strip.n]]",
+    "strip.typicalLeft": "[[strip.typicalLeft]]",
+    "strip.slowEndRight": "[[strip.slowEndRight]]",
     "th.measure": "[[th.measure]]",
     "th.p50": "[[th.p50]]",
     "th.p95": "[[th.p95]]",
@@ -98,9 +100,7 @@ window.SMOKE_LABELS = {
     "chip.hourly": "[[chip.hourly]]",
     "chip.daily": "[[chip.daily]]",
     "chip.prelim": "[[chip.prelim]]",
-    "chip.stale": "[[chip.stale]]",
-    "strip.typicalLeft": "[[strip.typicalLeft]]",
-    "strip.slowEndRight": "[[strip.slowEndRight]]"
+    "chip.stale": "[[chip.stale]]"
   },
   "ui": {
     "range.summary": "[[range.summary]] {from} {to} {n}",
