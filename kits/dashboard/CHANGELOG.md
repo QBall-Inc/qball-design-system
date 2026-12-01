@@ -2,6 +2,14 @@
 
 Kit versions are their own semver, separate from the npm packages: a new batch of items is a minor release, a fix is a patch, and a removed or renamed file or class is a major release.
 
+## 1.1.0 (2026-12-01)
+
+- Copies design system version `1796147449-9127` (MCCharts 1.5.0, MCUI 1.4.0): adds items DS-28 to DS-32.
+- Charts: a line chart takes several series on one scale, with an optional shaded area per series (DS-28); a meter can leave out its label and value row with `head: false` (DS-29); charts can name another time zone listed in `MCCharts.configure({ zones })`, with its own tag.
+- Components: budget card (`.budget`: headline number with near and over colours, bare meter, 2 × 2 facts) (DS-29); stat row of five (`.stats--5`) (DS-30); line stack, one small line per series (`.linestack`) (DS-31); a plain badge takes the opposite step from its ground, so it shows inside a card (DS-32).
+- `components/bundle.css`: its header now says the fonts ship as files with the kit; it no longer mentions Google Fonts.
+- `kit.json` names each script's version separately (`scripts`), because the chart and control scripts are versioned apart upstream.
+
 ## 1.0.0 (2026-12-01)
 
 - First release. Copies design system version `1796111277-486a` (MCCharts 1.4.0, MCUI 1.4.0): items DS-01 to DS-09 and DS-11 to DS-27.

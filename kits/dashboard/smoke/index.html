@@ -116,6 +116,10 @@
 
           <section class="ccard" id="ccard">
             <header class="ccard__head"><h3 class="ccard__title">D:card</h3></header>
+            <p>
+              <span class="badge" id="badge-card">D:plain</span>
+              <span class="badge badge--up" id="badge-tone">D:toned</span>
+            </p>
             <fieldset class="chips">
               <legend class="chips__legend">D:legend</legend>
               <div class="chips__set">
@@ -190,6 +194,61 @@
               <div class="stat__row"><span class="stat__value">D:6</span></div>
             </div>
           </div>
+
+          <p><span class="badge" id="badge-page">D:plain</span></p>
+
+          <div class="stats stats--5" id="stats5">
+            <div class="stat stat--compact"><span class="stat__label">D:t1</span></div>
+            <div class="stat stat--compact"><span class="stat__label">D:t2</span></div>
+            <div class="stat stat--compact"><span class="stat__label">D:t3</span></div>
+            <div class="stat stat--compact"><span class="stat__label">D:t4</span></div>
+            <div class="stat stat--compact" id="stats5-fifth">
+              <span class="stat__label">D:t5</span>
+            </div>
+          </div>
+
+          <section class="ccard" id="budgetcard">
+            <header class="ccard__head"><h3 class="ccard__title">D:budget</h3></header>
+            <div class="budget">
+              <div class="budget__num budget__num--near" id="bnum-near">
+                <span class="stat__value">D:12</span><span class="stat__unit">D:of-50</span>
+              </div>
+              <div class="budget__num budget__num--over" id="bnum-over">
+                <span class="stat__value">D:52</span><span class="stat__unit">D:of-50</span>
+              </div>
+              <div class="budget__meter" id="bmeter"></div>
+              <dl class="kv budget__facts" id="bfacts">
+                <dt>D:k1</dt>
+                <dd class="num">D:v1</dd>
+                <dt>D:k2</dt>
+                <dd class="num">D:v2</dd>
+                <dt>D:k3</dt>
+                <dd><span class="badge badge--up">D:on</span></dd>
+                <dt>D:k4</dt>
+                <dd class="num">D:v4</dd>
+              </dl>
+            </div>
+          </section>
+
+          <section class="ccard">
+            <div class="linestack" id="linestack">
+              <div class="linestack__row">
+                <p class="linestack__key">
+                  <span class="mcc-sw mcc-c6"></span><span class="linestack__name">D:n1</span
+                  ><span class="linestack__total" id="ls-total">D:1</span>
+                </p>
+                <div id="ls-line1"></div>
+              </div>
+              <div class="linestack__row">
+                <p class="linestack__key">
+                  <span class="mcc-sw mcc-c3"></span
+                  ><span class="linestack__name" id="ls-name">D:n2</span
+                  ><span class="linestack__total">D:2</span>
+                </p>
+                <div id="ls-line2"></div>
+              </div>
+            </div>
+          </section>
 
           <div class="dt-scroll" id="dtscroll" tabindex="0" role="region" aria-label="D:versions">
             <table class="dt dt--compact" id="dtc">

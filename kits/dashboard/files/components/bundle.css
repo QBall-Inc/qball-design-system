@@ -2,8 +2,8 @@
    The previews load this after tokens.css. It is styles.css flattened: the semantic element
    styles of colors_and_type.css, then components.css. Every value that lives in tokens.json
    is declared by tokens.css only; the motion tokens stay here because tokens.json has no
-   motion family. Fira Code, Syne, Instrument Serif and JetBrains Mono are hosted faces:
-   load them from Google Fonts in the page. */
+   motion family. Fira Code, Syne, Instrument Serif and JetBrains Mono ship with the system as
+   woff2 files under fonts/, declared by tokens.css; never link Google Fonts. */
 
 :root {
   /* ===== Motion ===== */
@@ -1257,7 +1257,7 @@ html[data-theme="dark"] .theme-toggle .ic-moon { display: inline; }
 .qclaim__lvl{font-size:10px;color:var(--text-muted);font-family:var(--font-display)}
 
 /* ==========================================================================
-   Charts (MCCharts 1.4.0): chart frame, axes, series colours, the data-state language,
+   Charts (MCCharts 1.5.0): chart frame, axes, series colours, the data-state language,
    legend keys, tooltip, tables, the meter with an alert tick, the step timeline,
    the freshness chip and the time-zone tag. Colours come from the chart-* tokens.
    Drawn by components/lib/mc-charts.js; see the ChartKit card.
@@ -1922,3 +1922,37 @@ html.is-locked { overflow: hidden; }
 .dt--compact th:last-child, .dt--compact td:last-child { padding-right: 0; }
 .dt-scroll { position: relative; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 .dt-scroll:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+
+/* ---------- Budget card: headline, bare meter, facts (DS-29) ----------
+   A card for a budget with a limit. The amount spent as a 32 px number with a muted unit after it ("of $50 this month"),
+   coloured by the meter's thresholds (.budget__num--near from 85% of the alert line, .budget__num--over past it); the meter
+   without its head row (spec head: false); then a 2 x 2 label / value list, one column on a phone. */
+.budget { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.budget__num { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.budget__num .stat__value { font-size: 32px; }
+.budget__num--near .stat__value { color: var(--data-warn); }
+.budget__num--over .stat__value { color: var(--data-down); }
+.budget__meter { min-width: 0; }
+.budget__facts { grid-template-columns: minmax(110px, max-content) 1fr minmax(110px, max-content) 1fr; }
+@media (max-width: 760px) { .budget__facts { grid-template-columns: minmax(110px, max-content) 1fr; } }
+
+/* ---------- Stat row: five across (DS-30) ----------
+   .stats.stats--5: five columns above 1100 px, three from 761 to 1100, two on a phone with the fifth across both. */
+.stats--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 761px) and (max-width: 1100px) { .stats--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .stats--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats--5 > :nth-child(5) { grid-column: span 2; } }
+
+/* ---------- Line stack: one small line per series (DS-31) ----------
+   For series of very different size: one line per series, each on its own scale (the page mounts each at height 110),
+   stacked 14 px apart. Above each, a key row: swatch, name, and the range's total pushed right. The card's note says the
+   scales differ, so sizes are compared by the totals. */
+.linestack { display: flex; flex-direction: column; gap: 14px; }
+.linestack__row { min-width: 0; }
+.linestack__key { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; max-width: none; font-family: var(--font-ui); font-size: 12px; line-height: 18px; }
+.linestack__name { color: var(--text-secondary); min-width: 0; }
+.linestack__total { margin-left: auto; font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--text-primary); }
+
+/* ---------- A plain badge takes the opposite step from its ground (DS-32, with DS-18) ----------
+   A neutral .badge (no tone modifier) fills from --ctl-bg: bg-surface on the page, bg-primary inside a card, so it never
+   vanishes into the card. Toned badges keep their own tint. */
+.badge:not([class*="badge--"]) { background: var(--ctl-bg); }

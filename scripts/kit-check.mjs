@@ -188,10 +188,13 @@ check(
   "tokens.css and fonts-berkeley.css are the split of the pinned original",
   split !== null && tokensCss === split.tokens && text(BERKELEY_CSS) === split.berkeley,
 );
+// kit.json "scripts" names each script's own version: the two scripts are versioned apart upstream.
 const scriptVersions = SCRIPTS.map((f) => /\bversion:\s*'([^']+)'/.exec(text(f))?.[1] ?? null);
 check(
-  `both scripts are version ${manifest.scripts}`,
-  scriptVersions.every((v) => v === manifest.scripts),
+  `each script is the version kit.json names (${show(manifest.scripts)})`,
+  SCRIPTS.every(
+    (f, i) => typeof manifest.scripts[f] === "string" && scriptVersions[i] === manifest.scripts[f],
+  ),
   show(scriptVersions),
 );
 
