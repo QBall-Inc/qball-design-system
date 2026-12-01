@@ -95,9 +95,27 @@ consumer-validate:
 consumer-validate-published tokens elements:
     QBALL_FROM_REGISTRY="{{tokens}},{{elements}}" bash fixtures/consumer-astro/scripts/validate-consumer-astro.sh
 
-# Full local gate (mirrors CI): generate-icons-check -> typecheck -> lint -> test -> test-browser -> license-check -> spdx-check -> consumer-validate.
-ci: generate-icons-check typecheck lint test test-browser license-check spdx-check consumer-validate
+# Full local gate (mirrors CI): generate-icons-check -> typecheck -> lint -> test -> test-browser -> license-check -> spdx-check -> kit-ci -> consumer-validate.
+ci: generate-icons-check typecheck lint test test-browser license-check spdx-check kit-ci consumer-validate
     @echo "ci: all gates passed"
+
+# Dashboard kit gate (layout, fidelity, the consuming dashboard's safety rules, fonts): one packed
+# kit, a .zip or its unpacked folder, e.g. `just kit-check dist/dashboard-kit-1.0.0.zip`.
+kit-check kit:
+    node scripts/kit-check.mjs "{{kit}}"
+
+# Dashboard kit smoke test: the kit under the dashboard's exact content policy, light and dark,
+# laptop and phone width (Chromium; `just playwright-install` once).
+kit-smoke kit:
+    bash scripts/kit-smoke.sh "{{kit}}"
+
+# Dashboard kit: pack dist/dashboard-kit-<version>.zip (deterministic) from kits/dashboard.
+kit-pack:
+    node scripts/kit-pack.mjs
+
+# Dashboard kit gate for ci: pack, then kit-check and kit-smoke on the packed zip.
+kit-ci:
+    bash scripts/kit-ci.sh
 
 # Gallery deploy gate, staged-site half: serve the already-staged _site and run
 # the Playwright check (graph.css applied + bundled graph specimen renders a

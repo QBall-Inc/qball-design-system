@@ -75,6 +75,9 @@ export default defineConfig(
       // served as-authored, not part of the workspace lint scope (D-09).
       "preview/**",
       "assets/**",
+      // Dashboard kit: byte-identical copies of the design system artifact's files
+      // (sha256-checked by scripts/kit-check.mjs), never edited or linted.
+      "kits/dashboard/files/**",
       "reference/**",
       // Throwaway consumer harness — a standalone Vite + React 18 app
       // with its own tsconfig, built/asserted only via `just consumer-validate`.
@@ -95,7 +98,13 @@ export default defineConfig(
   // Gallery specimens + the staged-site browser gate run (or evaluate code) in
   // the browser: add browser globals on top of the plain-JS lane.
   {
-    files: ["specimens/**/*.mjs", "e2e-pages/**/*.mjs", "packages/elements/perf/**/*.mjs"],
+    files: [
+      "specimens/**/*.mjs",
+      "e2e-pages/**/*.mjs",
+      "e2e-kit/**/*.mjs",
+      "kits/dashboard/smoke/**/*.js",
+      "packages/elements/perf/**/*.mjs",
+    ],
     languageOptions: { globals: { ...globals.browser } },
   },
   // TypeScript files: type-aware rules via projectService (resolves the owning

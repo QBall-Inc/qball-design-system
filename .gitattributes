@@ -1,0 +1,4 @@
+# Dashboard kit: byte-identical copies of the design system artifact's files. Never convert line
+# endings, or the sha256 fidelity check (scripts/kit-check.mjs) fails.
+/kits/dashboard/files/** -text
+/kits/dashboard/upstream-tokens.css -text
