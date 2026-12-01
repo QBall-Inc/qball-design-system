@@ -1,0 +1,461 @@
+/* Ashay Kubal Design System — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg-primary: #f7f3ee; /* Page background: Parchment in light, Charcoal in dark. Also the label colour on a `color-signal` or `color-error` fill (primary and destructive buttons): 5.4:1 or better on `color-signal` in every theme, 7.5:1 on `color-error` in light, 4.48:1 in dark (a hair under 4.5:1, source values kept exact). In the graphcanvas theme this is the deep-ink stage that `.graphcanvas` pins on its own wrapper. a */
+  --bg-surface: #ede8e1; /* Raised surface: cards, code blocks, badges, meter tracks, skeletons, and the hover ground of table rows, menu items and icon buttons. Surfaces step by this tone, never by shadow. In the graphcanvas theme this is the HUD chip and tooltip surface inside `.graphcanvas`. */
+  --text-primary: #141414; /* Headings, strong text and code text: Void in light, Bone in dark. On `bg-primary` and `bg-surface`: 11:1 or better in every theme. */
+  --text-secondary: #57534e; /* Body copy: Earth in light, Stone in dark. On `bg-primary` and `bg-surface`: 5.8:1 or better in every theme. */
+  --text-muted: #78716c; /* Captions, metadata and helper text: Stone in light, Ash in dark. On `bg-primary` and `bg-surface`. Flag: under 4.5:1 in every theme (light 4.3:1 on `bg-primary`, 3.9:1 on `bg-surface`; dark 3.5:1 and 3.1:1; graphcanvas 3.8:1 and 3.4:1). On `signal-bg`, where the time of an unread notification sits, it is 3.8:1 in light, 2.8:1 in dark, 3.1:1 in graphcanvas. Source values kept exact. */
+  --color-signal: #3f6b5b; /* Sage, the one signal: links, tags, code keywords, left accents, the primary button fill, selection. As text on `bg-primary` (5.4:1 or better in every theme) and `bg-surface` (4.7:1 or better). Its ratios on `signal-bg` are in the note of that token. */
+  --color-highlight: #b45309; /* Amber, the one highlight: featured badges, string literals in code, link hover, the tertiary button, the unverified mark. Never at equal weight with `color-signal` in one component. As text on `bg-primary`: 4.55:1 in light, 5.3:1 in dark. Flag: 4.1:1 on `bg-surface` in light, under 4.5:1; its ratios on `highlight-bg` are in the note of that token. Flag: in dark and graphcanvas `color-signal` and `color-highlight` have the same lightness (1.0:1 between them) and are told apart by hue alone. Source values kept exact. */
+  --color-error: #991b1b; /* The destructive button fill (`.btn--destructive`) under a `bg-primary` label. No other rule in the stylesheets reads it: the app components set their error states in `data-down`. As text on `bg-primary`: 7.5:1 in light. Flag: in dark 4.48:1 on `bg-primary` and 3.9:1 on `bg-surface`, in graphcanvas 4.4:1 on `bg-surface`, under 4.5:1. Source values kept exact. */
+  --color-success: #3f6b5b; /* Success state. Same value as `color-signal` in every theme, with the same grounds and ratios. No rule in the stylesheets reads it. */
+  --color-warning: #b45309; /* Warning state. Same value as `color-highlight` in every theme, with the same grounds, ratios and flags. No rule in the stylesheets reads it. */
+  --color-info: #78716c; /* Informational state. As text on `bg-primary` and `bg-surface`: 5.8:1 or better in dark and graphcanvas. Flag: in light it is the `text-muted` value, 4.3:1 on `bg-primary` and 3.9:1 on `bg-surface`, under 4.5:1. No rule in the stylesheets reads it. Source values kept exact. */
+  --border-default: rgba(0, 0, 0, 0.06); /* Hairline: 0.5px card borders, 1px dividers and rules. Decorative separation only, about 1.14:1 to 1.20:1 against the ground it sits on, so never the only cue for the edge of a control. */
+  --border-strong: rgba(0, 0, 0, 0.14); /* The heavier border that lifts modals, popovers, inputs and the `.graphcanvas` frame in place of a shadow. Flag: about 1.37:1 to 1.56:1 against the page, under the 3:1 a control border needs. Source values kept exact. */
+  --signal-bg: rgba(63, 107, 91, 0.10); /* 10% (light) or 15% (dark) tint of `color-signal`: tag and inline-code backgrounds, secondary-button hover, selected menu items and nav links, unread notifications, text selection. `color-signal` on it, over `bg-primary` / `bg-surface`: light 4.8:1 / 4.4:1, dark 4.3:1 / 3.7:1, graphcanvas 4.7:1 / 4.2:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --highlight-bg: rgba(180, 83, 9, 0.10); /* 10% (light) or 15% (dark) tint of `color-highlight`: featured-tag background, tertiary-button hover. `color-highlight` on it, over `bg-primary` / `bg-surface`: light 4.0:1 / 3.6:1, dark 4.3:1 / 3.7:1, graphcanvas 4.7:1 / 4.3:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --data-up: #2e7d4f; /* Gain green. Data semantics only (gains, positive deltas), never links or CTAs. As text on `bg-primary`: 4.6:1 in light, 6.3:1 in dark. Flag: 4.1:1 on `bg-surface` in light; and `data-up` against `data-down` differs by hue, not lightness (1.2:1), so always pair with a sign, arrow or word. Source values kept exact. */
+  --data-down: #b5342b; /* Loss red: losses and negative deltas. The app components also set their error states in it: field errors, the error toast, callout and state icons, the danger menu row, the over-limit meter value. As text on `bg-primary` and `bg-surface`: 4.7:1 or better in every theme. Told from `data-up` by hue alone: always pair with a sign, arrow or word. */
+  --data-warn: #9a7d0f; /* Caution gold. Data semantics only. As text on `bg-primary`: 8.5:1 in dark. Flag: in light 3.6:1 on `bg-primary` and 3.2:1 on `bg-surface`, under 4.5:1. Source values kept exact. */
+  --data-info: #2c6395; /* Info blue. Data semantics only; also the shimmering sources line in QuBae. As text on `bg-primary` and `bg-surface`: 5.0:1 or better in every theme. */
+  --data-flat: #78716c; /* Unchanged or neutral data: Stone. As text on `bg-primary` and `bg-surface`: 5.8:1 or better in dark. Flag: in light 4.3:1 on `bg-primary` and 3.9:1 on `bg-surface`, under 4.5:1. Source values kept exact. */
+  --data-up-bg: rgba(46, 125, 79, 0.10); /* Tint of `data-up`: up badges, notification marks, the auth success icon. `data-up` on it, over `bg-primary` / `bg-surface`: light 4.0:1 / 3.7:1, dark 4.9:1 / 4.3:1, graphcanvas 5.4:1 / 4.8:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --data-down-bg: rgba(181, 52, 43, 0.10); /* Tint of `data-down`: down badges, error callouts, the error state icon, notification marks, the remove-row hover. `data-down` on it, over `bg-primary` / `bg-surface`: light 4.7:1 / 4.3:1, dark 4.4:1 / 3.8:1, graphcanvas 4.7:1 / 4.3:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --data-warn-bg: rgba(154, 125, 15, 0.12); /* Tint of `data-warn`: warn badges, warn callouts, the warn state icon, notification marks. `data-warn` on it, over `bg-primary` / `bg-surface`: light 3.1:1 / 2.9:1, dark 6.1:1 / 5.3:1, graphcanvas 6.7:1 / 6.0:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --data-info-bg: rgba(44, 99, 149, 0.10); /* Tint of `data-info`: info badges, the default callout ground, notification marks. `data-info` on it, over `bg-primary` / `bg-surface`: light 5.0:1 / 4.5:1, dark 4.5:1 / 4.0:1, graphcanvas 4.9:1 / 4.4:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --anno-source: #4e6577; /* Annotation accent for cited sources (the grounding guardrail): cool slate, deliberately outside the finance palette so a source never reads as a price colour. Unverified uses `color-highlight`. As text on `bg-primary` and `bg-surface`: 5.0:1 or better in every theme. */
+  --anno-source-bg: rgba(78, 101, 119, 0.12); /* Tint of `anno-source` behind a cited-source annotation. `anno-source` on it, over `bg-primary` / `bg-surface`: light 4.7:1 / 4.3:1, dark 5.1:1 / 4.4:1, graphcanvas 5.6:1 / 5.0:1. Flag: the ratios under 4.5:1 are source values kept exact. */
+  --chart-1: #5480c0; /* Chart series 1, blue. The first series and the meter fill. In the outcomes stack it is "turned away"; in two-lane charts it is visitors. Contrast on bg-primary and bg-surface, the lower of the two: light 3.3:1, dark 8.0:1, graphcanvas 8.9:1. */
+  --chart-2: #675595; /* Chart series 2, violet. The second series; in two-lane charts it is you (the owner). Contrast on bg-primary and bg-surface, the lower of the two: light 5.2:1, dark 4.8:1, graphcanvas 5.3:1. */
+  --chart-3: #5f2c5b; /* Chart series 3, plum. Contrast on bg-primary and bg-surface, the lower of the two: light 8.6:1, dark 3.1:1, graphcanvas 3.5:1. */
+  --chart-4: #b86a4b; /* Chart series 4, clay. Never in the same chart as `data-down`: in dark the two sit close. Contrast on bg-primary and bg-surface, the lower of the two: light 3.3:1, dark 4.8:1, graphcanvas 5.3:1. */
+  --chart-5: #5b3701; /* Chart series 5, umber. In the outcomes stack it is "declined". Contrast on bg-primary and bg-surface, the lower of the two: light 8.7:1, dark 3.1:1, graphcanvas 3.5:1. */
+  --chart-6: #a2c59b; /* Chart series 6, pastel green: "answered" in the outcomes stack. A fill only: in light it is 1.6:1, so every light-theme mark also gets a 1px `chart-6-edge` outline, and lines, ticks and dots draw in the edge. In dark and graphcanvas: 7.7:1 and 8.6:1. */
+  --chart-6-edge: #537d4a; /* The outline, line and dot colour for series 6, so the pastel green reads on light grounds. Contrast on bg-primary and bg-surface, the lower of the two: light 3.9:1, dark 7.7:1, graphcanvas 8.6:1. */
+  --chart-other: #78716c; /* The "other" bucket when a chart has more categories than six. Same value as `text-muted`. Contrast on bg-primary and bg-surface, the lower of the two: light 3.9:1, dark 3.1:1, graphcanvas 3.4:1. */
+  --chart-seq-1: #5a81bb; /* Sequential blue, step 1 of 5 (step 1 is the fewest, step 5 the most; in dark the order flips in lightness so the most still stands out). Heatmap cells and any count-to-colour scale. Never sage. Contrast on bg-primary and bg-surface, the lower of the two: light 3.3:1, dark 3.2:1, graphcanvas 3.6:1. */
+  --chart-seq-2: #4369a2; /* Sequential blue, step 2 of 5 (step 1 is the fewest, step 5 the most; in dark the order flips in lightness so the most still stands out). Heatmap cells and any count-to-colour scale. Never sage. Contrast on bg-primary and bg-surface, the lower of the two: light 4.6:1, dark 4.3:1, graphcanvas 4.9:1. */
+  --chart-seq-3: #2f548b; /* Sequential blue, step 3 of 5 (step 1 is the fewest, step 5 the most; in dark the order flips in lightness so the most still stands out). Heatmap cells and any count-to-colour scale. Never sage. Contrast on bg-primary and bg-surface, the lower of the two: light 6.2:1, dark 5.8:1, graphcanvas 6.5:1. */
+  --chart-seq-4: #1d4177; /* Sequential blue, step 4 of 5 (step 1 is the fewest, step 5 the most; in dark the order flips in lightness so the most still stands out). Heatmap cells and any count-to-colour scale. Never sage. Contrast on bg-primary and bg-surface, the lower of the two: light 8.3:1, dark 7.6:1, graphcanvas 8.6:1. */
+  --chart-seq-5: #0b3063; /* Sequential blue, step 5 of 5 (step 1 is the fewest, step 5 the most; in dark the order flips in lightness so the most still stands out). Heatmap cells and any count-to-colour scale. Never sage. Contrast on bg-primary and bg-surface, the lower of the two: light 10.7:1, dark 9.9:1, graphcanvas 11.1:1. */
+}
+[data-theme="dark"] {
+  --bg-primary: #1e1d1b;
+  --bg-surface: #2a2826;
+  --text-primary: #e7e0d6;
+  --text-secondary: #a8a29e;
+  --text-muted: #78716c;
+  --color-signal: #5b9e87;
+  --color-highlight: #d97706;
+  --color-error: #ef4444;
+  --color-success: #5b9e87;
+  --color-warning: #d97706;
+  --color-info: #a8a29e;
+  --border-default: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --signal-bg: rgba(91, 158, 135, 0.15);
+  --highlight-bg: rgba(217, 119, 6, 0.15);
+  --data-up: #4fb07a;
+  --data-down: #e2705f;
+  --data-warn: #d9b43c;
+  --data-info: #5b9bd6;
+  --data-flat: #a8a29e;
+  --data-up-bg: rgba(79, 176, 122, 0.15);
+  --data-down-bg: rgba(226, 112, 95, 0.15);
+  --data-warn-bg: rgba(217, 180, 60, 0.16);
+  --data-info-bg: rgba(91, 155, 214, 0.15);
+  --anno-source: #93a7b5;
+  --anno-source-bg: rgba(147, 167, 181, 0.16);
+  --chart-1: #9ac1fc;
+  --chart-2: #9989cc;
+  --chart-3: #986093;
+  --chart-4: #cf7e5e;
+  --chart-5: #936c3d;
+  --chart-6: #a2c59b;
+  --chart-6-edge: #a2c59b;
+  --chart-other: #78716c;
+  --chart-seq-1: #4f76af;
+  --chart-seq-2: #658dc9;
+  --chart-seq-3: #7ca5e2;
+  --chart-seq-4: #93bdfc;
+  --chart-seq-5: #bdd6fd;
+}
+[data-theme="graphcanvas"] {
+  --bg-primary: #12161f;
+  --bg-surface: #1a1f2b;
+  --text-primary: #e7e0d6;
+  --text-secondary: #a8a29e;
+  --text-muted: #78716c;
+  --color-signal: #5b9e87;
+  --color-highlight: #d97706;
+  --color-error: #ef4444;
+  --color-success: #5b9e87;
+  --color-warning: #d97706;
+  --color-info: #a8a29e;
+  --border-default: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --signal-bg: rgba(91, 158, 135, 0.15);
+  --highlight-bg: rgba(217, 119, 6, 0.15);
+  --data-up: #4fb07a;
+  --data-down: #e2705f;
+  --data-warn: #d9b43c;
+  --data-info: #5b9bd6;
+  --data-flat: #a8a29e;
+  --data-up-bg: rgba(79, 176, 122, 0.15);
+  --data-down-bg: rgba(226, 112, 95, 0.15);
+  --data-warn-bg: rgba(217, 180, 60, 0.16);
+  --data-info-bg: rgba(91, 155, 214, 0.15);
+  --anno-source: #93a7b5;
+  --anno-source-bg: rgba(147, 167, 181, 0.16);
+  --chart-1: #9ac1fc;
+  --chart-2: #9989cc;
+  --chart-3: #986093;
+  --chart-4: #cf7e5e;
+  --chart-5: #936c3d;
+  --chart-6: #a2c59b;
+  --chart-6-edge: #a2c59b;
+  --chart-other: #78716c;
+  --chart-seq-1: #4f76af;
+  --chart-seq-2: #658dc9;
+  --chart-seq-3: #7ca5e2;
+  --chart-seq-4: #93bdfc;
+  --chart-seq-5: #bdd6fd;
+}
+:root {
+  --space-xs: 4px; /* The 4px step of the scale. No rule in the stylesheets reads it. */
+  --space-sm: 8px; /* The base step: button gaps, the space under an h4. */
+  --space-md: 16px; /* Card padding, paragraph spacing, the space under h2 and h3, a pull quote's left padding. */
+  --space-lg: 32px; /* The space under an h1, around pull quotes and horizontal rules. */
+  --space-xl: 64px; /* The 64px step of the scale. No rule in the stylesheets reads it. */
+  --space-2xl: 128px; /* The 128px step, the largest. No rule in the stylesheets reads it. Do not invent values between steps. */
+  --radius-sm: 4px; /* Tags, buttons, badges, inline code, inputs, selects and menus, toasts, tooltips. */
+  --radius-md: 8px; /* Cards, callouts, stat tiles, dropdowns, the briefing card, the claim card, the `.graphcanvas` frame. */
+  --radius-lg: 12px; /* The modal, the command dock and the QuBae panel; used rarely. Never round above 12px, no pills. Code blocks and pull quotes take 0: the left accent is the shape. */
+  --size-h1: 56px; /* Font size of `h1`. */
+  --size-h2: 36px; /* Font size of `h2`. */
+  --size-h3: 24px; /* Font size of `h3`. */
+  --size-h4: 18px; /* Font size of `h4`. */
+  --size-body: 16px; /* Font size of `body` copy. */
+  --size-quote: 20px; /* Font size of `pullquote`. */
+  --size-code: 14px; /* Font size of `code` and `codeblock`. */
+  --size-caption: 12px; /* Font size of `caption` and metadata. */
+  --size-tag: 11px; /* Font size of `tag`. */
+  --size-button: 13px; /* Font size of `btn` labels. */
+  --width-body: 720px; /* Maximum width of body copy. */
+  --width-page: 1200px; /* Maximum page width. */
+  --width-code: 800px; /* Maximum width of a code block. */
+  --width-quote: 480px; /* Maximum width of a pull quote. */
+  --font-display: 'Berkeley Mono', 'Fira Code', 'SF Mono', 'Cascadia Code', monospace;
+  --font-heading: 'Fira Code', 'SF Mono', 'Cascadia Code', monospace;
+  --font-body: 'Syne', 'Inter', system-ui, sans-serif;
+  --font-quote: 'Instrument Serif', 'Georgia', serif;
+  --font-code: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+  --font-ui: 'Fira Code', 'SF Mono', monospace;
+  --text-h1: 700 56px/1 var(--font-display); /* Display heading, level 1. Berkeley Mono SemiCondensed, `text-primary`. */
+  --text-h2: 600 36px/1.1 var(--font-display); /* Display heading, level 2. Berkeley Mono SemiCondensed, `text-primary`. */
+  --text-h3: 600 24px/1.2 var(--font-heading); /* Sub-display heading, level 3. Fira Code, `text-primary`. */
+  --text-h4: 500 18px/1.3 var(--font-heading); /* Sub-display heading, level 4. Fira Code, `text-primary`. */
+  --text-body: 400 16px/1.75 var(--font-body); /* Long-form copy at a 720px measure. Syne, `text-secondary`; strong text is weight 500 in `text-primary`. */
+  --text-pullquote: italic 400 20px/1.45 var(--font-quote); /* Pull quotes, the writer's own words, at most 480px wide behind a 3px `color-signal` left rule. Instrument Serif italic, `text-primary`. */
+  --text-code: 400 14px/1.4 var(--font-code); /* Inline code on `signal-bg`. JetBrains Mono, `text-primary`. */
+  --text-codeblock: 400 14px/1.7 var(--font-code); /* Code blocks on `bg-surface` with a 3px `color-signal` left accent and no radius. JetBrains Mono, `text-primary`. */
+  --text-caption: 400 12px/1.4 var(--font-ui); /* Eyebrows and metadata, set uppercase by the class. Fira Code, `text-muted`. */
+  --text-tag: 400 11px/1 var(--font-ui); /* Tags and badges. Fira Code, `color-signal` on `signal-bg`; featured is `color-highlight` on `highlight-bg`. */
+  --text-btn: 500 13px/1 var(--font-ui); /* Button labels, sentence case. Fira Code. */
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -2px;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+.h3 {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+.h4 {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.75;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.pullquote {
+  font-family: var(--font-quote);
+  font-size: 20px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-style: italic;
+}
+.code {
+  font-family: var(--font-code);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.codeblock {
+  font-family: var(--font-code);
+  font-size: 14px;
+  line-height: 1.7;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 1.25px;
+}
+.tag {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.btn {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Thin-SemiCondensed.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Thin-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 100;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-ExtraLight-SemiCondensed.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-ExtraLight-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 200;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Light-SemiCondensed.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Light-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-SemiLight-SemiCondensed.woff2") format("woff2");
+  font-weight: 350;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-SemiLight-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 350;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-SemiCondensed.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Medium-SemiCondensed.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Medium-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-SemiBold-SemiCondensed.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-SemiBold-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Bold-SemiCondensed.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-Bold-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-ExtraBold-SemiCondensed.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Berkeley Mono";
+  src: url("fonts/BerkeleyMono-ExtraBold-SemiCondensed-Oblique.woff2") format("woff2");
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("fonts/FiraCode-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("fonts/FiraCode-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("fonts/FiraCode-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("fonts/FiraCode-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("fonts/Syne-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("fonts/Syne-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("fonts/Syne-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("fonts/Syne-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("fonts/Syne-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fonts/InstrumentSerif-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("fonts/InstrumentSerif-400-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}

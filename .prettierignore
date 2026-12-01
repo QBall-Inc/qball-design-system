@@ -31,3 +31,9 @@ reference/
 
 # Wide-unicode tables: prettier is non-idempotent on this doc; hand-authored.
 /docs/tool-use-indicator-design.md
+
+# Dashboard kit: byte-identical copies of the design system artifact's files (sha256-checked by
+# scripts/kit-check.mjs); never reformatted. The smoke page's labels file is generated.
+/kits/dashboard/files/
+/kits/dashboard/upstream-tokens.css
+/kits/dashboard/smoke/labels.js

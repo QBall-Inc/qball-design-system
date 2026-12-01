@@ -21,7 +21,11 @@
     "consumer-validate": "bash scripts/consumer-validate.sh",
     "generate:icons:check": "pnpm --filter \"@qball-inc/react\" run generate:icons:check",
     "spdx-check": "node scripts/spdx-check.mjs",
-    "ci": "pnpm run generate:icons:check && pnpm typecheck && pnpm lint && pnpm test && pnpm run license-check && pnpm run spdx-check && pnpm run consumer-validate"
+    "kit:check": "node scripts/kit-check.mjs",
+    "kit:smoke": "bash scripts/kit-smoke.sh",
+    "kit:pack": "node scripts/kit-pack.mjs",
+    "kit:ci": "bash scripts/kit-ci.sh",
+    "ci": "pnpm run generate:icons:check && pnpm typecheck && pnpm lint && pnpm test && pnpm run license-check && pnpm run spdx-check && pnpm run kit:ci && pnpm run consumer-validate"
   },
   "pnpm": {
     "overrides": {
@@ -32,6 +36,10 @@
   "devDependencies": {
     "@changesets/cli": "^2.31.0",
     "@eslint/js": "^9.17.0",
+    "@fontsource/fira-code": "5.3.0",
+    "@fontsource/instrument-serif": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/syne": "5.3.0",
     "@playwright/test": "1.63.0",
     "@types/node": "^20.17.0",
     "esbuild": "0.28.1",

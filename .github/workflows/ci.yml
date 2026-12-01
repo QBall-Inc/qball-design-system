@@ -68,6 +68,13 @@ jobs:
       - name: Browser tests (Playwright)
         run: pnpm run test:browser
 
+      # Dashboard kit (kits/dashboard): pack the release zip from the pinned copies and the
+      # @fontsource fonts, then check its layout, fidelity, the consuming dashboard's safety
+      # rules and fonts, and run the smoke page under that dashboard's exact content policy.
+      # Uses the Chromium installed above; zip work is plain Node plus the runner's unzip.
+      - name: Dashboard kit gate
+        run: pnpm run kit:ci
+
       # NET-NEW SPDX / pack-license assertion (§12) — icon-pack devDeps
       # exact-pinned + declared SPDX (lucide ISC / simple-icons CC0) + per-file
       # provenance headers + MARKS.md ships. Distinct from the font-binary

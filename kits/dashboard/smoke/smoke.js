@@ -1,0 +1,711 @@
+// kits/dashboard/smoke/smoke.js — the dashboard kit smoke probes.
+// Runs after the kit scripts and labels.js (all deferred, in order). Each probe is independent: it
+// records { ok, detail } under its name in window.__smoke.results, so one broken API cannot hide the
+// rest. The Playwright spec (e2e-kit/kit-smoke.spec.mjs) reads the results, the console and the
+// policy-violation log, and runs the probes that need a reload or a viewport change.
+(function () {
+  "use strict";
+  // ?theme=dark sets the theme before anything mounts (the page itself carries no inline script)
+  var theme = /[?&]theme=(light|dark)/.exec(location.search);
+  if (theme) document.documentElement.setAttribute("data-theme", theme[1]);
+  var results = {};
+  var violations = [];
+  window.__smoke = { results: results, violations: violations, done: false };
+  document.addEventListener("securitypolicyviolation", function (e) {
+    violations.push(e.violatedDirective + " " + e.blockedURI);
+  });
+
+  var TZ = "Asia/Kolkata"; // neither UTC nor the dashboard's own zone: proves the setting is used
+  var TZ_LABEL = "[[tz]]";
+  var MARK = /\[\[[a-zA-Z0-9.]+\]\]/g;
+
+  function probe(name, fn) {
+    try {
+      var r = fn();
+      results[name] = r === true ? { ok: true } : { ok: false, detail: String(r) };
+    } catch (e) {
+      results[name] = { ok: false, detail: "threw: " + (e && e.message) };
+    }
+  }
+  function $(sel, root) {
+    return (root || document).querySelector(sel);
+  }
+  function $$(sel, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  }
+  function css(el, prop) {
+    return getComputedStyle(el).getPropertyValue(prop).trim();
+  }
+  /** A token's resolved value for one property: a hidden probe element styled through the CSSOM. */
+  function resolved(prop, value, parent) {
+    var p = document.createElement("span");
+    p.style.setProperty(prop, value);
+    (parent || document.body).appendChild(p);
+    var v = css(p, prop);
+    p.remove();
+    return v;
+  }
+  function host(id) {
+    var d = document.createElement("div");
+    d.id = id;
+    d.className = "smoke-chart";
+    $("#charts").appendChild(d);
+    return d;
+  }
+  function days(n, f) {
+    var out = [];
+    var t = Date.UTC(2026, 10, 1);
+    for (var i = 0; i < n; i++)
+      out.push(f(new Date(t + i * 86400000).toISOString().slice(0, 10), i));
+    return out;
+  }
+
+  var C = window.MCCharts;
+  var U = window.MCUI;
+  var L = window.SMOKE_LABELS;
+  probe("kit scripts and labels loaded", function () {
+    return C && U && L ? true : "MCCharts " + !!C + ", MCUI " + !!U + ", labels " + !!L;
+  });
+  if (!C || !U || !L) {
+    window.__smoke.done = true;
+    return;
+  }
+  window.__smoke.versions = { charts: C.version, ui: U.version };
+
+  // ---- DS-21 settings: labels and the time zone, before anything mounts
+  probe("DS-21 configure exists on both scripts", function () {
+    return typeof C.configure === "function" && typeof U.configure === "function"
+      ? true
+      : "no configure()";
+  });
+  if (typeof C.configure === "function")
+    C.configure({ labels: L.charts, timeZone: TZ, tzLabel: TZ_LABEL, locale: "en-US" });
+  if (typeof U.configure === "function") U.configure({ labels: L.ui, timeZone: TZ });
+
+  // ---- one of each chart type
+  var specs = {
+    bars: {
+      type: "bars",
+      title: "D:bars",
+      series: [{ key: "v", label: "D:v", color: "c1" }],
+      data: days(14, function (d, i) {
+        return i === 3 ? { d: d, v: null, state: "missing" } : { d: d, v: i % 5, prelim: i > 12 };
+      }),
+    },
+    stacked: {
+      type: "stacked",
+      title: "D:stacked",
+      series: [
+        { key: "a", label: "D:a", color: "c6" },
+        { key: "b", label: "D:b", color: "c1" },
+      ],
+      data: days(14, function (d, i) {
+        return { d: d, v: { a: i % 3, b: i % 2 } };
+      }),
+    },
+    // instants with a gap; a preliminary tail is probed on daily points below (on instants it throws in
+    // MCCharts 1.2.0 and 1.3.0: raised with the design system, not edited here)
+    line: {
+      type: "line",
+      title: "D:line",
+      series: [{ key: "v", label: "D:v", color: "c1" }],
+      gapMs: 7200000,
+      data: Array.apply(null, Array(24)).map(function (_, i) {
+        return { t: Date.UTC(2026, 10, 1, i), v: i === 10 ? null : i % 7 };
+      }),
+    },
+    lineDaily: {
+      type: "line",
+      title: "D:line-daily",
+      daily: true,
+      series: [{ key: "v", label: "D:v", color: "c1" }],
+      data: days(14, function (d, i) {
+        return { t: d, v: 3 + i, prelim: i > 11 };
+      }),
+    },
+    band: {
+      type: "band",
+      title: "D:band",
+      format: "pct",
+      max: 100,
+      data: Array.apply(null, Array(48)).map(function (_, i) {
+        return {
+          t: Date.UTC(2026, 10, 1, i),
+          avg: 10 + (i % 9),
+          peak: 30 + (i % 13),
+          sampled: i === 5 ? 20 : 60,
+        };
+      }),
+    },
+    heatmap: {
+      type: "heatmap",
+      title: "D:heatmap",
+      valueLabel: "D:count",
+      data: Array.apply(null, Array(7)).map(function (_, w) {
+        return Array.apply(null, Array(24)).map(function (_, h) {
+          return (w * h) % 5;
+        });
+      }),
+    },
+    funnel: {
+      type: "funnel",
+      title: "D:funnel",
+      rowHeight: 66,
+      barHeight: 24,
+      data: [
+        { label: "D:f1", value: 100 },
+        { label: "D:f2", value: 40 },
+        { label: "D:f3", value: null },
+      ],
+    },
+    strip: {
+      type: "strip",
+      title: "D:strip",
+      format: "duration",
+      data: [{ label: "D:s1", p50: 800, p95: 2400, min: 300, max: 4000, n: 12 }],
+    },
+    meter: { type: "meter", title: "D:meter", data: { value: 36, max: 50, alertAt: 80 } },
+    timeline: {
+      type: "timeline",
+      title: "D:timeline",
+      data: {
+        total: 5000,
+        steps: [
+          { label: "D:step-a", kind: "model", start: 0, dur: 1200, detail: "D:detail" },
+          {
+            label: "D:step-b",
+            kind: "search",
+            start: 1500,
+            dur: 800,
+            sources: ["D:s1", "D:s2", "D:s3", "D:s4", "D:s5", "D:s6", "D:s7"],
+          },
+          { label: "D:step-c", kind: "gate", start: 2400, dur: 600 },
+          { label: "D:step-d", kind: "profile", start: 3100, dur: 400 },
+        ],
+      },
+    },
+  };
+  var charts = {};
+  Object.keys(specs).forEach(function (type) {
+    probe("renders " + type, function () {
+      var el = host("chart-" + type);
+      charts[type] = C.mount(el, specs[type]);
+      var drawn = $$("svg, .mcc-tl, .mcc-meter, .meter", el).length;
+      return drawn > 0 ? true : "nothing drawn";
+    });
+  });
+
+  // ---- DS-01 funnel row and bar height
+  probe("DS-01 funnel bar height follows barHeight", function () {
+    var bars = $$("#chart-funnel rect.mcc-seg");
+    if (!bars.length) return "no funnel bars";
+    var h = bars.map(function (b) {
+      return b.getAttribute("height");
+    });
+    return h.every(function (x) {
+      return x === "24";
+    })
+      ? true
+      : "heights " + h.join(",");
+  });
+
+  // ---- DS-02 diverging columns
+  probe("DS-02 diverging columns draw both ways", function () {
+    var el = host("chart-diverging");
+    C.mount(el, {
+      type: "stacked",
+      title: "D:div",
+      below: "dn",
+      series: [
+        { key: "up", label: "D:up", color: "up" },
+        { key: "dn", label: "D:dn", color: "down" },
+      ],
+      data: days(10, function (d, i) {
+        return { d: d, v: { up: 1 + (i % 3), dn: i % 2 } };
+      }),
+    });
+    var up = $$("rect.mcc-up", el).length;
+    var down = $$("rect.mcc-down", el).length;
+    var minus = $$("text.mcc-axis", el).some(function (t) {
+      return t.textContent.charAt(0) === "−";
+    });
+    return up && down && minus ? true : "up " + up + ", down " + down + ", minus axis " + minus;
+  });
+
+  // ---- DS-08 signed vote count
+  probe("DS-08 fmt.votes and votesWords", function () {
+    var got = [
+      C.fmt.votes(3, 0),
+      C.fmt.votes(0, 2),
+      C.fmt.votes(3, 2),
+      C.fmt.votes(0, 0),
+      C.fmt.votesWords(0, 0),
+    ];
+    var want = ["+3", "−2", "+3/−2", "0", "[[votes.none]]"];
+    return JSON.stringify(got) === JSON.stringify(want) ? true : "got " + JSON.stringify(got);
+  });
+
+  // ---- DS-20 + DS-22 expandable timeline: open one step, the rest dim; facts, sources, raw states, note
+  probe("DS-20 timeline openStep opens one step and dims the others", function () {
+    var el = host("chart-timeline-ex");
+    var ch = C.mount(el, {
+      type: "timeline",
+      title: "D:tl-ex",
+      expandable: true,
+      data: {
+        total: 4000,
+        steps: [
+          { label: "D:x0", kind: "model", start: 0, dur: 1000 },
+          {
+            label: "D:x1",
+            kind: "search",
+            start: 1200,
+            dur: 900,
+            facts: [["D:fact", "42", true]],
+            sources: ["D:id1", "D:id2"],
+            sourcesLabel: "D:src",
+            raw: [
+              { label: "D:raw-text", text: "D:stored-text", note: "D:trimmed-note" },
+              { label: "D:raw-pending", state: "pending" },
+              { label: "D:raw-expired", state: "expired" },
+            ],
+          },
+          { label: "D:x2", kind: "gate", start: 2500, dur: 500 },
+        ],
+      },
+    });
+    window.__smoke.timeline = ch;
+    ch.openStep(1);
+    var open = $$('.mcc-tl__toggle[aria-expanded="true"]', el).length;
+    var wrapOpen = !!$(".mcc-tl.has-open", el);
+    var segOn = $$(".mcc-tl__seg.is-on", el).length;
+    var body = $(".is-open .mcc-tl__body", el);
+    var text = body ? body.textContent : "";
+    var parts = [
+      "D:fact",
+      "D:id1",
+      "D:raw-text",
+      "D:stored-text",
+      "D:raw-pending",
+      "D:raw-expired",
+    ].filter(function (s) {
+      return text.indexOf(s) < 0;
+    });
+    var pending = !!$(".is-open .mcc-tl__pending", el);
+    var expired = !!$(".is-open .expired", el);
+    if (open !== 1 || !wrapOpen || segOn !== 1)
+      return "open rows " + open + ", has-open " + wrapOpen + ", lit segments " + segOn;
+    if (parts.length || !pending || !expired)
+      return "missing " + JSON.stringify(parts) + ", pending " + pending + ", expired " + expired;
+    return true;
+  });
+  probe("DS-22 a raw entry note shows under its text", function () {
+    var n = $("#chart-timeline-ex .is-open p.mcc-tl__note");
+    return n && n.textContent === "D:trimmed-note"
+      ? true
+      : "note " + (n ? JSON.stringify(n.textContent) : "missing");
+  });
+
+  // ---- DS-21 kind keys: colour follows kind, never the label
+  probe("DS-21 timeline colour is keyed on kind, not label", function () {
+    var a = host("chart-kind-a");
+    var b = host("chart-kind-b");
+    var steps = function (prefix) {
+      return ["model", "search", "gate", "profile", "unknown"].map(function (k, i) {
+        return { label: prefix + k, kind: k, start: i * 1000, dur: 800 };
+      });
+    };
+    C.mount(a, {
+      type: "timeline",
+      title: "D:ka",
+      data: { total: 5000, steps: steps("D:first-") },
+    });
+    C.mount(b, {
+      type: "timeline",
+      title: "D:kb",
+      data: { total: 5000, steps: steps("D:renamed-") },
+    });
+    var cls = function (el) {
+      return $$(".mcc-tl__seg", el).map(function (s) {
+        return s.className;
+      });
+    };
+    var ca = cls(a);
+    var want = ["mcc-c1", "mcc-c2", "mcc-c6", "mcc-c3", "mcc-other"];
+    var okKinds = want.every(function (w, i) {
+      return ca[i] && ca[i].indexOf(w) >= 0;
+    });
+    var same = JSON.stringify(ca) === JSON.stringify(cls(b));
+    var fills = $$(".mcc-tl__seg", a).map(function (s) {
+      return css(s, "background-color");
+    });
+    var distinct = new Set(fills.slice(0, 4)).size === 4;
+    return okKinds && same && distinct
+      ? true
+      : "classes " + JSON.stringify(ca) + ", same " + same + ", fills " + JSON.stringify(fills);
+  });
+
+  // ---- DS-21 time zone: the configured zone and tag, not UTC or a fixed zone
+  probe("DS-21 time zone and tag come from configure()", function () {
+    var tag = C.tz();
+    $("#meta").appendChild(tag);
+    var t = Date.UTC(2026, 10, 1, 12, 0);
+    var want = new Intl.DateTimeFormat("en-GB", {
+      timeZone: TZ,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(t));
+    var got = C.fmt.time(t);
+    var utc = C.fmt.time(t, "UTC");
+    return tag.textContent === TZ_LABEL && got === want && utc === "12:00"
+      ? true
+      : "tag " + tag.textContent + ", time " + got + " want " + want + ", utc " + utc;
+  });
+
+  // ---- freshness chip in the split tile (DS-06 places it)
+  probe("freshness chip mounts", function () {
+    $("#tile-chip").appendChild(C.chip("live"));
+    return true;
+  });
+
+  // ---- MCUI behaviour
+  probe("MCUI wires the page", function () {
+    var made = U.init(document);
+    return made.length > 0 ? true : "nothing wired";
+  });
+  probe("DS-21 MCUI date range uses the configured zone for today", function () {
+    var p = {};
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: TZ,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+      .formatToParts(new Date())
+      .forEach(function (x) {
+        p[x.type] = x.value;
+      });
+    var today = p.year + "-" + p.month + "-" + p.day;
+    var to = $("#drange [data-to]");
+    var sum = $("#drange-sum").textContent;
+    return to.value === today && sum.indexOf("[[range.summary]]") === 0
+      ? true
+      : "to " + to.value + " want " + today + ", summary " + JSON.stringify(sum);
+  });
+  probe("DS-21 rail toggle names come from labels", function () {
+    var b = $("#railtoggle");
+    return /^\[\[rail\.(collapse|expand)\]\]$/.test(b.getAttribute("aria-label") || "")
+      ? true
+      : "aria-label " + b.getAttribute("aria-label");
+  });
+
+  // ---- component styles (DS-03 to DS-07, DS-09, DS-11, DS-13, DS-18, DS-19)
+  probe("DS-03 split number draws a divider", function () {
+    var d = $("#tile-split .stile__div").getBoundingClientRect();
+    return d.width > 0 && d.height > 0 ? true : "divider " + d.width + "x" + d.height;
+  });
+  probe("DS-04 near and over take data-warn and data-down", function () {
+    var near = css($("#num-near"), "color");
+    var over = css($("#num-over"), "color");
+    var warn = resolved("color", "var(--data-warn)");
+    var down = resolved("color", "var(--data-down)");
+    return near === warn && over === down && warn !== down
+      ? true
+      : "near " + near + "/" + warn + ", over " + over + "/" + down;
+  });
+  probe("DS-05 the 2 x 2 grid parts are styled", function () {
+    var v = $("#grid-v");
+    return css(v.parentNode.parentNode, "display") === "grid"
+      ? true
+      : "grid display " + css(v.parentNode.parentNode, "display");
+  });
+  probe("DS-06 the chip sits top right in the tile head", function () {
+    var tile = $("#tile-split").getBoundingClientRect();
+    var chip = $("#tile-chip").getBoundingClientRect();
+    var name = $("#tile-split .stile__name").getBoundingClientRect();
+    return chip.width > 0 &&
+      chip.left > name.right &&
+      tile.right - chip.right < 40 &&
+      chip.top - tile.top < 40
+      ? true
+      : "chip " +
+          JSON.stringify([chip.left, chip.top, chip.right]) +
+          " tile " +
+          JSON.stringify([tile.left, tile.top, tile.right]);
+  });
+  probe("DS-07 owner mark is sage", function () {
+    var got = css($("#owner-mark"), "color");
+    var sage = resolved("color", "var(--color-signal)");
+    return got === sage ? true : got + " != " + sage;
+  });
+  probe("DS-11 chart card frame", function () {
+    var c = $("#ccard");
+    var page = css(document.body, "background-color");
+    return css(c, "background-color") !== page && css(c, "border-top-style") !== "none"
+      ? true
+      : "bg " + css(c, "background-color") + " page " + page;
+  });
+  probe("DS-13 row opener truncates", function () {
+    var b = $("#dt-open");
+    return css(b, "text-overflow") === "ellipsis" && b.scrollWidth > b.clientWidth
+      ? true
+      : "overflow " + css(b, "text-overflow") + " " + b.scrollWidth + "/" + b.clientWidth;
+  });
+  probe("DS-18 a chip takes the opposite step on a surface", function () {
+    var onSurface = css($("#chip-surface"), "background-color");
+    var onPage = css($("#chip-page"), "background-color");
+    return onSurface !== onPage ? true : "both " + onSurface;
+  });
+  probe("DS-19 picking other shows the box; ready() waits for text", function () {
+    var box = $("#other-box");
+    var api = box.__mcui;
+    if (!api || typeof api.ready !== "function") return "chipsOther not wired";
+    var other = $("#why-other");
+    other.checked = true;
+    other.dispatchEvent(new Event("change", { bubbles: true }));
+    var shown = !box.hidden;
+    var before = api.ready();
+    var t = $("#other-text");
+    t.value = "D:reason";
+    t.dispatchEvent(new Event("input", { bubbles: true }));
+    var after = api.ready();
+    return shown && before === false && after === true
+      ? true
+      : "shown " + shown + ", ready " + before + " then " + after;
+  });
+
+  // ---- Batch 2: DS-15 side panel, DS-16 queue row, DS-17 toast with an action
+  var phone = window.innerWidth <= 760;
+  probe("DS-15 split panel: width, limits, label, close and open", function () {
+    var el = $("#split");
+    var api = el.__mcui;
+    if (
+      !api ||
+      typeof api.width !== "function" ||
+      typeof api.open !== "function" ||
+      typeof api.close !== "function"
+    )
+      return "MCUI.split not wired";
+    var h = $("#split-handle");
+    // the list's width is also capped so the detail keeps 440 px: give the panes room to test 360
+    if (!phone) el.style.setProperty("width", "1000px");
+    api.width(360);
+    var w360 = css(el, "--split-list-w");
+    var vt = h.getAttribute("aria-valuetext");
+    api.width(100);
+    var clamped = Number(h.getAttribute("aria-valuenow"));
+    api.width(400);
+    el.style.removeProperty("width");
+    // a phone has no divider (the panel is a full-screen sheet), so widths are a laptop check
+    if (!phone && (w360 !== "360px" || vt !== "[[split.value]] 360" || clamped < 340))
+      return "width " + w360 + ", valuetext " + vt + ", clamped " + clamped;
+    api.close();
+    var closed = el.classList.contains("is-closed");
+    api.open($("#qrow1"));
+    var reopened = phone
+      ? $("#split-detail").classList.contains("is-open")
+      : !el.classList.contains("is-closed");
+    api.close();
+    api.open($("#qrow2"));
+    if (phone) api.close();
+    return closed && reopened ? true : "closed " + closed + ", reopened " + reopened;
+  });
+  probe("DS-15 the panel is the large modal in its panel form", function () {
+    var p = $("#panel");
+    return css(p, "position") !== "fixed" || phone ? true : "panel position " + css(p, "position");
+  });
+  probe("DS-16 queue row: selected fill and a two-line clamp", function () {
+    $("#qrow1-q").textContent = "D:" + new Array(60).join("long-question ");
+    // the selected fill is a tint layer over the surface plus a sage bar, so compare the painted layers
+    var paint = function (el) {
+      return css(el, "background-image") + " | " + css(el, "box-shadow");
+    };
+    var sel = paint($("#qrow2"));
+    var plain = paint($("#qrow1"));
+    var clamp = css($("#qrow1-q"), "-webkit-line-clamp");
+    var lh = parseFloat(css($("#qrow1-q"), "line-height"));
+    var hgt = $("#qrow1-q").getBoundingClientRect().height;
+    return sel !== plain && clamp === "2" && hgt <= lh * 2 + 1
+      ? true
+      : "selected " + sel + " plain " + plain + ", clamp " + clamp + ", height " + hgt + "/" + lh;
+  });
+  probe("DS-17 toast action and its region", function () {
+    var a = $("#toast-action");
+    var pos = css($("#toasts"), "position");
+    return a.getBoundingClientRect().width > 0 && (pos === "sticky" || pos === "fixed")
+      ? true
+      : "action width " + a.getBoundingClientRect().width + ", region " + pos;
+  });
+
+  // ---- Batch 3: DS-23 strip and heatmap options, DS-24 durations, DS-25 control row, DS-26 stat row, DS-27 compact table
+  probe("DS-23 strip: roomy rows, figures only, tick legend", function () {
+    var el = host("chart-strip-roomy");
+    C.mount(el, {
+      type: "strip",
+      title: "D:strip-roomy",
+      format: "duration",
+      valuesOnly: true,
+      rowHeight: 76,
+      barHeight: 20,
+      data: [
+        { label: "D:r1", p50: 9600, p95: 21300, min: 4100, max: 46000, n: 3 },
+        { label: "D:r2", p50: 947, p95: 3100, color: "c2" },
+      ],
+    });
+    var boxes = $$("rect.mcc-range", el).map(function (r) {
+      return r.getAttribute("height");
+    });
+    var ticks = $$(".mcc-sw--tick", el).length;
+    var legend = el.textContent;
+    var values = $$("text.mcc-value", el).map(function (t) {
+      return t.textContent;
+    });
+    var ok =
+      boxes.length === 2 &&
+      boxes.every(function (b) {
+        return b === "20";
+      }) &&
+      ticks === 2 &&
+      legend.indexOf("[[strip.typicalLeft]]") >= 0 &&
+      legend.indexOf("[[strip.slowEndRight]]") >= 0 &&
+      values.indexOf("9.6s") >= 0;
+    return ok
+      ? true
+      : "boxes " +
+          JSON.stringify(boxes) +
+          ", ticks " +
+          ticks +
+          ", values " +
+          JSON.stringify(values);
+  });
+  probe("DS-23 heatmap: fill, lead-in and axis label", function () {
+    var el = host("chart-heat-fill");
+    C.mount(el, {
+      type: "heatmap",
+      title: "D:heat-fill",
+      fill: true,
+      cellHeight: 26,
+      legendLabel: "D:lead-in",
+      axisLabel: "D:hours",
+      valueLabel: "D:count",
+      data: Array.apply(null, Array(7)).map(function (_, w) {
+        return Array.apply(null, Array(24)).map(function (_, h) {
+          return (w + h) % 4;
+        });
+      }),
+    });
+    var cells = $$("rect", el).filter(function (r) {
+      return /mcc-seq|mcc-cell0/.test(r.getAttribute("class") || "");
+    });
+    var w = cells.length ? Number(cells[0].getAttribute("width")) : 0;
+    var lead = $(".mcc-key--lead", el);
+    var axis = $$("text.mcc-axis", el).some(function (t) {
+      return t.textContent === "D:hours";
+    });
+    var wantWide = !phone; // on a phone 22 px cells already fill the width
+    return cells.length === 168 &&
+      (!wantWide || w > 22) &&
+      lead &&
+      lead.textContent === "D:lead-in" &&
+      axis
+      ? true
+      : "cells " +
+          cells.length +
+          " width " +
+          w +
+          ", lead " +
+          (lead && lead.textContent) +
+          ", axis " +
+          axis;
+  });
+  probe("DS-24 durations have no space before the unit", function () {
+    var got = [
+      C.fmt.duration(947),
+      C.fmt.duration(9600),
+      C.fmt.duration(180000),
+      C.fmt.duration(46 * 3600000),
+      C.fmt.size(12),
+    ];
+    var want = ["947ms", "9.6s", "3min", "46h", "12.0 MB"];
+    return JSON.stringify(got) === JSON.stringify(want) ? true : "got " + JSON.stringify(got);
+  });
+  probe("DS-25 page-head control row: filter left, range right (stacked on a phone)", function () {
+    var f = $("#filter").getBoundingClientRect();
+    var r = $("#drange2").getBoundingClientRect();
+    if (f.width === 0 || r.width === 0) return "controls not shown";
+    if (phone)
+      return r.top >= f.bottom - 1 ? true : "not stacked: filter " + f.bottom + ", range " + r.top;
+    return f.right <= r.left && Math.abs(f.top - r.top) < 2
+      ? true
+      : "filter " +
+          JSON.stringify([f.left, f.right, f.top]) +
+          ", range " +
+          JSON.stringify([r.left, r.top]);
+  });
+  probe("DS-26 stat row columns follow the width", function () {
+    var cols = css($("#stats"), "grid-template-columns").split(" ").filter(Boolean).length;
+    var want = window.innerWidth > 1100 ? 6 : window.innerWidth > 760 ? 3 : 2;
+    var pad = css($("#stats .stat--compact"), "padding-top");
+    return cols === want && pad === "12px"
+      ? true
+      : "columns " + cols + " want " + want + ", padding " + pad;
+  });
+  probe("DS-27 compact table scrolls in its wrapper, never the page", function () {
+    $("#dtc").style.setProperty("min-width", "860px");
+    var wrap = $("#dtscroll");
+    var ox = css(wrap, "overflow-x");
+    var size = css($("#dtc-cell"), "font-size");
+    var pageFits = document.documentElement.scrollWidth <= window.innerWidth;
+    return css(wrap, "position") === "relative" &&
+      (ox === "auto" || ox === "scroll") &&
+      size === "12.5px" &&
+      pageFits
+      ? true
+      : "position " +
+          css(wrap, "position") +
+          ", overflow " +
+          ox +
+          ", font " +
+          size +
+          ", page fits " +
+          pageFits;
+  });
+
+  // ---- DS-21 neutrality: every word the kit shows or speaks came from a label marker or the page's data
+  probe("DS-21 the kit writes no words of its own", function () {
+    charts.bars.setTable(true); // the table view and its toggle carry words too
+    var allowed = new Set(["ms", "s", "min", "h", "d", "MB", "GB", "k", "M", "UTC"]);
+    [0, 1, 2, 3, 4, 5, 6].forEach(function (i) {
+      var day = new Date(Date.UTC(2026, 10, 2 + i));
+      ["short", "long"].forEach(function (w) {
+        allowed.add(new Intl.DateTimeFormat("en-US", { weekday: w, timeZone: "UTC" }).format(day));
+      });
+    });
+    var scopes = $$("#charts, #meta, #drange, #railtoggle, #tile-chip");
+    var strings = [];
+    scopes.forEach(function (s) {
+      var walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) strings.push(walk.currentNode.nodeValue);
+      [s].concat($$("*", s)).forEach(function (el) {
+        ["aria-label", "title", "aria-description"].forEach(function (a) {
+          if (el.getAttribute(a)) strings.push(el.getAttribute(a));
+        });
+      });
+    });
+    var words =
+      strings
+        .join(" \n ")
+        .replace(MARK, " ")
+        .replace(/D:[^\s,;·:()]+/g, " ")
+        .match(/[A-Za-z]{2,}/g) || [];
+    var stray = words.filter(function (w) {
+      return !allowed.has(w);
+    });
+    return stray.length === 0
+      ? true
+      : "kit words: " + JSON.stringify(Array.from(new Set(stray)).slice(0, 20));
+  });
+
+  window.__smoke.done = true;
+})();
