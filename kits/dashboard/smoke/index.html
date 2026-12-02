@@ -442,6 +442,138 @@
             </table>
           </div>
 
+          <!-- Batch 6: DS-38 figure tiles, DS-40 share strip, DS-41 row chevron and change list -->
+          <div class="stats stats--4" id="stats4">
+            <button
+              class="stat stat--compact stat--toggle stat--c1"
+              id="st4-on"
+              type="button"
+              aria-pressed="true"
+            >
+              <span class="stat__label"
+                ><span class="stat__check" id="st4-check"
+                  ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" /></svg></span
+                >D:clicks</span
+              ><span class="stat__row"><span class="stat__value">D:1</span></span>
+            </button>
+            <button
+              class="stat stat--compact stat--toggle stat--c7"
+              id="st4-teal"
+              type="button"
+              aria-pressed="true"
+            >
+              <span class="stat__label"
+                ><span class="stat__check"
+                  ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" /></svg></span
+                >D:position</span
+              ><span class="stat__row"><span class="stat__value">D:2</span></span>
+            </button>
+            <button
+              class="stat stat--compact stat--toggle stat--c3"
+              id="st4-off"
+              type="button"
+              aria-pressed="false"
+            >
+              <span class="stat__label"
+                ><span class="stat__check"
+                  ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" /></svg></span
+                >D:shown</span
+              ><span class="stat__row"><span class="stat__value" id="st4-off-v">D:3</span></span>
+            </button>
+            <button
+              class="stat stat--compact stat--toggle stat--c4"
+              type="button"
+              aria-pressed="false"
+            >
+              <span class="stat__label"
+                ><span class="stat__check"
+                  ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" /></svg></span
+                >D:rate</span
+              ><span class="stat__row"><span class="stat__value">D:4</span></span>
+            </button>
+          </div>
+
+          <div class="sharestrip" id="sstrip" role="img" aria-label="D:index">
+            <span class="sharestrip__part" id="ss-a"
+              ><b class="sharestrip__n" id="ss-n">D:13</b> D:indexed</span
+            >
+            <span class="sharestrip__part sharestrip__part--warn" id="ss-b"
+              ><b class="sharestrip__n">D:5</b> D:not</span
+            >
+            <span class="sharestrip__part sharestrip__part--dashed" id="ss-c"
+              ><b class="sharestrip__n">D:6</b> D:form</span
+            >
+          </div>
+
+          <table class="dt" id="dtgo">
+            <thead>
+              <tr>
+                <th>D:name</th>
+                <th class="dt__go" scope="col"><span class="vh">D:open</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="dtgo-row">
+                <td><button class="dt__open" type="button">D:row</button></td>
+                <td class="dt__go" id="dtgo-cell">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="changelist" id="clist">
+            <section class="changelist__col" id="cl-up">
+              <h4 class="changelist__h">
+                <span class="changelist__arrow num--up" aria-hidden="true">▲</span>D:rising
+                <span class="changelist__n">D:1</span>
+              </h4>
+              <ul class="changelist__list" id="cl-up-list">
+                <li>
+                  <button class="changelist__row" id="cl-row" type="button" aria-label="D:open-row">
+                    <span class="changelist__main"
+                      ><span class="changelist__name">D:phrase</span
+                      ><span class="changelist__kind">D:kind</span></span
+                    ><span class="changelist__d num--up" id="cl-d">D:40</span
+                    ><span class="changelist__was" id="cl-was">D:12-52</span>
+                    <svg class="changelist__go" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
+                </li>
+              </ul>
+              <button
+                class="rlist__more rlist__more--end"
+                id="cl-more"
+                type="button"
+                aria-expanded="false"
+                aria-controls="cl-up-list"
+              >
+                D:all
+              </button>
+            </section>
+            <section class="changelist__col" id="cl-down">
+              <h4 class="changelist__h">
+                <span class="changelist__arrow num--down" aria-hidden="true">▼</span>D:falling
+              </h4>
+              <p class="changelist__none">D:none</p>
+            </section>
+          </div>
+
+          <!-- a plain large modal (DS-42 fix: the wide step still caps it at 720 px). Hidden: shown only while the probe measures it,
+               because loose in the page its minimum width would push past a narrow screen -->
+          <div id="lgwrap" hidden>
+            <div class="modal modal--lg" id="lgplain" role="dialog" aria-label="D:plain">
+              <p>D:body</p>
+            </div>
+          </div>
+
           <div class="split" id="split" data-mcui="split" data-mcui-key="kit.smoke.split">
             <section class="split__list">
               <ul class="qlist">

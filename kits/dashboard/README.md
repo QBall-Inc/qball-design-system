@@ -75,6 +75,7 @@ The kit follows the website's three steps:
 
 - At the wide step, CSS `zoom: 1.25` on `.app` draws everything 1.25 times larger. Write your own page CSS in plain pixels and it scales with the rest.
 - From 721 to 1,100 px the rail starts collapsed. Opened there, the side padding drops to 32 px.
+- At the wide step a large modal keeps a 720 px width and a capped height. The side panel (`.modal--lg.modal--panel` in `.split__detail`) is the exception: it fills its pane.
 
 ## Berkeley Mono
 

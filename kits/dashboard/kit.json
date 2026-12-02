@@ -1,8 +1,8 @@
 {
-  "kit": "1.2.0",
-  "artifact": "1796172139-2772",
+  "kit": "1.3.0",
+  "artifact": "1796178317-1b64",
   "scripts": {
-    "components/lib/mc-charts.js": "1.6.0",
+    "components/lib/mc-charts.js": "1.7.1",
     "components/lib/mc-ui.js": "1.5.2"
   },
   "items": [
@@ -42,18 +42,23 @@
     "DS-35",
     "DS-36",
     "DS-37",
-    "DS-38"
+    "DS-38",
+    "DS-39",
+    "DS-40",
+    "DS-41",
+    "DS-42",
+    "DS-43"
   ],
   "verbatim": {
-    "components/bundle.css": "4e67bcb993dddf9df320280b71487ce3f6e7132ff4258ccf4aa991be752d6336",
-    "components/lib/mc-charts.js": "feb3437a254ee0b22c16994c7bfe9072b37bf44a647148cc62efa7ec8cd59bcb",
+    "components/bundle.css": "3b8fec9f857de706dd2a707808af17438b2ae113bd7982a59671a9ed9678bf06",
+    "components/lib/mc-charts.js": "8f8d76e2c756e0e874f988e8d475889c8d85877c68042042e620f4ee77907c2f",
     "components/lib/mc-ui.js": "8c80bd4a6ecf66b47d94753385ba63084d7d942c233f7488cd81959186ef925f",
     "licences/OFL-FiraCode.txt": "126cd7bf732b86f42885f1fbf682e6aeea456672c7fdb99f2d557ec44e468a28",
     "licences/OFL-InstrumentSerif.txt": "16efe1afb781c078d787a23791af62d32785f1b8cf108dae1d408f1f27cceaa7",
     "licences/OFL-JetBrainsMono.txt": "bb1c26eb6fe1839e3759548777c8a35b9495ce4878a4b833b1b63d43ff313a4b",
     "licences/OFL-Syne.txt": "ea775d83f01ecd45fc622fa5db568fad99c9338192594c3719a52b78bab91e44"
   },
-  "upstreamTokens": "36c8f05dc5cc091922bda83396afa79fd9ad5a4ea3890089412e6f856a5d5aff",
+  "upstreamTokens": "e6cf529e546dc1ce142ce95b341aaac0b6c7138c23949806eda0f680ad0b4f61",
   "fonts": {
     "fonts/FiraCode-400.woff2": "@fontsource/fira-code/files/fira-code-latin-400-normal.woff2",
     "fonts/FiraCode-500.woff2": "@fontsource/fira-code/files/fira-code-latin-500-normal.woff2",

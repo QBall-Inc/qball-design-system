@@ -1,4 +1,4 @@
-/* MCCharts 1.6.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
+/* MCCharts 1.7.1, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
@@ -658,7 +658,137 @@
       if (best < 0) return null; c.focus = best; return c.points[best];
     };
   }
+  /* ---------- Two scales, one each side (DS-37) ----------
+     When a series names a scale (series[].scale 'left' | 'right') or spec.scales is set: rows { t, v: { <key>: number },
+     prelim?: true | [<keys>] }. Each scale is fitted to its own series: 0, half and a nice top (three gridlines, shared),
+     its ticks on its own side. spec.scales.left / .right = { title, format, invert }: title is the word above the axis
+     ("← clicks", "impressions →"; labels axis.titleLeft, axis.titleRight), drawn in its first series' colour, darkened
+     on light grounds (.mcc-axtitle); format formats that scale's ticks, tooltip rows and table cells (default spec.format);
+     invert: true runs it upside down (average position: 1 at the top; at the bottom the smallest of 5, 11, 21, 31, 51, 101 …
+     at or above the worst, so the middle tick is whole). No legend: the axis titles name the lines. Tops: twice a nice half (halfTop). series[].dotted draws round dots
+     (0 / 4.5, 2.6 px, no shade) for a second source of the same measure; then spec.lineKey { solid, dotted } names the
+     two line styles in one key line. Preliminary days: dashed tail, 6% shade and the "preliminary from" flag in the row of axis titles (on the plot when the
+     row has no room).
+     Labels: summary.lines, summary.linesItem (a count: its total), summary.linesAvg (a rate or an inverted scale: its
+     average), summary.prelimEnd, summary.twoScales {left} {right}. */
+  function scaleOf(spec, se) { return se.scale === 'right' ? 'right' : 'left'; }
+  /* a top for a scale with three gridlines (0, half, top): twice the smallest of 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 (× 10^n) that
+     reaches half the largest value, whole numbers for counts */
+  /* the bottom of an upside-down scale (a rank, 1 at the top): the smallest of 5, 11, 21, 31, 51, 101, 201, 501, 1001 … at or
+     above the worst value, so the middle tick is whole (1 · 3 · 5, 1 · 6 · 11, 1 · 11 · 21; design session, 2026-12-01) */
+  function rankBottom(max) {
+    var b = [5, 11, 21, 31, 51, 101, 201, 501, 1001];
+    for (var i = 0; i < b.length; i++) if (b[i] >= max) return b[i];
+    var p = Math.pow(10, Math.ceil(Math.log10(max - 1))); return (max - 1 <= p / 2 ? p / 2 : p) + 1;
+  }
+  function halfTop(max, integer) {
+    if (!(max > 0)) return integer ? 2 : 1;
+    var half = max / 2, p = Math.pow(10, Math.floor(Math.log10(half))), m = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    for (var i = 0; i < m.length; i++) { var st = Number((m[i] * p).toPrecision(6)); if ((!integer || st % 1 === 0) && st >= half) return st * 2; }
+    return 20 * p;
+  }
+  function renderScales(c, W) {
+    var s = c.spec, series = seriesOf(s), small = c.size === 'small', sc = s.scales || {};
+    var H = small ? (s.height || 44) : (s.height || (c.phone ? 190 : 230));
+    var sides = ['left', 'right'].filter(function (k) { return series.some(function (se) { return scaleOf(s, se) === k; }); });
+    var pts = s.data.map(function (d) { return { t: toMs(d.t), v: d.v || {}, d: d }; });
+    function pre(p, se) { var q = p.d.prelim; return q === true || (Array.isArray(q) && q.indexOf(se.key) >= 0); }
+    var S = {};
+    sides.forEach(function (k) {
+      var o = sc[k] || {}, f = o.format || s.format || 'count', mine = series.filter(function (se) { return scaleOf(s, se) === k; });
+      var max = 0; pts.forEach(function (p) { mine.forEach(function (se) { var v = p.v[se.key]; if (v != null) max = Math.max(max, v); }); });
+      var integer = f === 'count', lo, hi;
+      if (o.invert) { lo = 1; hi = rankBottom(max); }
+      else { lo = 0; hi = halfTop(max, integer); }
+      var g = f === 'pct' ? fmt.pct : f === 'ratio' ? function (v) { return stripZero(v.toFixed(1)); } : axisFmt({ format: f });
+      S[k] = { o: o, f: formatter(f), af: function (v) { return v === 0 ? '0' : g(v); }, lo: lo, hi: hi, inv: !!o.invert, series: mine,
+        title: o.title != null ? o.title : mine[0].label, color: mine[0].color };
+      S[k].ticks = [0, 0.5, 1].map(function (fr) { return lo + (hi - lo) * fr; });
+    });
+    var two = sides.length > 1, dotted = series.some(function (se) { return se.dotted; });
+    var M = small ? { l: 1, r: 2, t: 3, b: 3 } : { l: S.left ? leftPad(c, S.left.ticks, S.left.af) : 8, r: S.right ? leftPad(c, S.right.ticks, S.right.af) : 8, t: 24, b: 20 };
+    var list = series.map(function (se) {
+      var k = scaleOf(s, se), fk = S[k].o.format || s.format, avgd = S[k].inv || fk === 'pct' || fk === 'ratio', sum = 0, n = 0;
+      pts.forEach(function (p) { var v = p.v[se.key]; if (v != null) { sum += v; n++; } });
+      var val = avgd ? (n ? sum / n : null) : sum;
+      return c.t(avgd ? 'summary.linesAvg' : 'summary.linesItem', { label: se.label, total: S[k].f(val), avg: S[k].f(val) });
+    }).join(', ');
+    var said = c.t('summary.lines', { title: s.title || '', list: list });
+    if (pts.some(function (p) { return p.d.prelim; })) said = said.replace(/\.$/, '') + c.t('summary.prelimEnd') + '.';
+    if (two) said += ' ' + c.t('summary.twoScales', { left: S.left.title, right: S.right.title });
+    var sv = c.svgRoot(W, H, said);
+    var t0 = pts[0].t, t1 = pts[pts.length - 1].t, pad = s.daily ? 43200000 : 0;
+    var x = linear(t0 - pad, t1 + pad, M.l, W - M.r), base = H - M.b;
+    sides.forEach(function (k) { var q = S[k]; q.y = q.inv ? linear(q.lo, q.hi, M.t, base) : linear(q.lo, q.hi, base, M.t); });
+    if (!small) {
+      var ga = svg('g', null, sv);
+      [0, 0.5, 1].forEach(function (fr, i) {
+        var yy = Math.round(base - (base - M.t) * fr) + 0.5;
+        svg('line', { x1: M.l, x2: W - M.r, y1: yy, y2: yy, 'class': i === 0 ? 'mcc-base' : 'mcc-grid' }, ga);
+        sides.forEach(function (k) {
+          var q = S[k], v = q.inv ? q.hi - (q.hi - q.lo) * fr : q.lo + (q.hi - q.lo) * fr;
+          stext(ga, k === 'left' ? M.l - 6 : W - M.r + 6, yy + 3, q.af(v), 'mcc-axis', k === 'left' ? 'end' : 'start');
+        });
+      });
+      sides.forEach(function (k) {
+        var q = S[k], t = stext(ga, k === 'left' ? 2 : W - 2, M.t - 12, c.t(k === 'left' ? 'axis.titleLeft' : 'axis.titleRight', { title: q.title }),
+          'mcc-axtitle mcc-' + q.color, k === 'left' ? 'start' : 'end');
+        t.setAttribute('data-side', k);
+      });
+    }
+    var flags = {};
+    series.forEach(function (se) {
+      var q = S[scaleOf(s, se)], gl = svg('g', { 'class': 'mcc-' + se.color }, sv), runs = [], cur = null;
+      pts.forEach(function (p) {
+        var v = p.v[se.key];
+        if (v == null) { cur = null; return; }
+        var pr = pre(p, se), xy = [x(p.t), q.y(v)];
+        if (cur && cur.prelim !== pr) { cur = { prelim: pr, pts: [cur.pts[cur.pts.length - 1]] }; runs.push(cur); }
+        if (!cur) { cur = { prelim: pr, pts: [] }; runs.push(cur); }
+        cur.pts.push(xy);
+      });
+      runs.forEach(function (r) {
+        if (r.prelim) flags.prelim = true;
+        var d = r.pts.map(function (xy, k) { return (k ? 'L' : 'M') + xy[0].toFixed(1) + ' ' + xy[1].toFixed(1); }).join(' ');
+        if (s.area !== false && !se.dotted && !small && r.pts.length > 1) {
+          svg('path', { d: d + ' L' + r.pts[r.pts.length - 1][0].toFixed(1) + ' ' + base + ' L' + r.pts[0][0].toFixed(1) + ' ' + base + ' Z', 'class': 'mcc-area' + (r.prelim ? ' mcc-area--prelim' : '') }, gl);
+        }
+        svg('path', { d: d, 'class': 'mcc-line' + (se.dotted ? ' mcc-line--dots' : r.prelim ? ' mcc-line--prelim' : '') }, gl);
+        if (r.pts.length === 1) svg('circle', { cx: r.pts[0][0], cy: r.pts[0][1], r: 2, 'class': 'mcc-dot' }, gl);
+      });
+    });
+    if (!small) {
+      var fp = -1; pts.forEach(function (p, i) { if (fp < 0 && p.d.prelim && (p.d.prelim === true || p.d.prelim.length)) fp = i; });
+      if (fp > 0) {
+        var xp = x(pts[fp - 1].t);
+        svg('line', { x1: xp, x2: xp, y1: M.t - 6, y2: base, 'class': 'mcc-firstline' }, sv);
+        var pf = pts[fp], when = s.daily ? fmt.day(pf.d.t) : fmt.day(zonedDay(pf.t, s.zone)) + ' ' + fmt.time(pf.t, s.zone);
+        /* the flag goes in the row of axis titles, ending at the rule or before the right title; if the row has no room, on the plot */
+        var lt = sv.querySelector('.mcc-axtitle[data-side="left"]'), rt = sv.querySelector('.mcc-axtitle[data-side="right"]');
+        function box(t) { try { return t.getBBox(); } catch (e) { return null; } }
+        var lb = lt && box(lt), rb = rt && box(rt), lo2 = lb ? lb.x + lb.width + 12 : M.l, hi2 = rb ? rb.x - 12 : W - M.r;
+        var ft = stext(sv, Math.min(xp - 4, hi2), M.t - 12, c.t('flag.prelimFrom', { day: when }), 'mcc-flag', 'end'), fb = box(ft);
+        if (fb && fb.width && fb.x < lo2) { ft.setAttribute('x', xp - 5); ft.setAttribute('y', M.t + 11); fit(ft, M.l + 2, W - M.r, null); }
+      }
+      timeAxis(c, sv, x, t0, t1, s, M, H, W);
+    }
+    if (dotted && s.lineKey) c.legendItems([{ kind: 'solidline', label: s.lineKey.solid }, { kind: 'dotline', label: s.lineKey.dotted }]);
+    c.crossY = [M.t, base];
+    c.points = pts.map(function (p, k) {
+      var top = base; series.forEach(function (se) { var v = p.v[se.key]; if (v != null) top = Math.min(top, S[scaleOf(s, se)].y(v)); });
+      var rows = series.map(function (se) { var v = p.v[se.key]; return { cls: 'mcc-' + se.color + (se.dotted ? ' mcc-sw--dots' : ''), label: se.label, value: v == null ? DASH : S[scaleOf(s, se)].f(v) }; });
+      if (p.d.prelim) rows.push({ label: stateWord(c, 'prelim'), note: true });
+      return { key: k, x: x(p.t), y: top, title: (s.daily ? fmt.dayName(p.d.t) + ' · ' + fmt.zoneTag(s.zone) : fmt.dateTime(p.t, s.zone)), rows: rows, datum: p.d };
+    });
+    c.hit = function (px) {
+      var best = -1, bd = Infinity;
+      c.points.forEach(function (p, k) { var dd = Math.abs(p.x - px); if (dd < bd) { bd = dd; best = k; } });
+      if (best < 0) return null; c.focus = best; return c.points[best];
+    };
+  }
+  function twoScaled(spec) { return !!spec.scales || seriesOf(spec).some(function (se) { return se.scale; }); }
   function renderLine(c, W) {
+    if (twoScaled(c.spec)) return renderScales(c, W);
     if (seriesOf(c.spec).length > 1) return renderLines(c, W);
     var s = c.spec, data = s.data, small = c.size === 'small', se = seriesOf(s)[0];
     var H = small ? (s.height || 44) : (s.height || (c.phone ? 170 : 200));
@@ -759,6 +889,18 @@
   }
   function tableLine(c, wrap) {
     var ser = seriesOf(c.spec);
+    if (twoScaled(c.spec)) {             /* two scales: one column per line, each in its scale's format (DS-37) */
+      var s2 = c.spec, sc = s2.scales || {}, t2 = el('table', 'dt mcc-dt', null, wrap), h2 = el('tr', null, null, el('thead', null, null, t2));
+      var fs = ser.map(function (x) { return formatter((sc[scaleOf(s2, x)] || {}).format || s2.format); });
+      el('th', null, c.t(s2.daily ? 'th.day' : 'th.time', { zone: fmt.zoneTag(s2.zone) }), h2); ser.forEach(function (x) { el('th', 'num', x.label, h2); });
+      var b2 = el('tbody', null, null, t2);
+      s2.data.forEach(function (d) {
+        var tr = el('tr', null, null, b2), td0 = el('td', null, s2.daily ? d.t : fmt.dateTime(toMs(d.t), s2.zone), tr);
+        ser.forEach(function (x, i) { var v = (d.v || {})[x.key]; el('td', 'num', v == null ? DASH : fs[i](v), tr); });
+        if (d.prelim) el('span', 'mcc-flagtext', ' ' + c.t('table.prelim'), td0);
+      });
+      return;
+    }
     if (ser.length > 1) {                 /* several lines: one column per series (DS-28) */
       var s0 = c.spec, fm = formatter(s0.format), tt = el('table', 'dt mcc-dt', null, wrap), h = el('tr', null, null, el('thead', null, null, tt));
       el('th', null, c.t(s0.daily ? 'th.day' : 'th.time', { zone: fmt.zoneTag(s0.zone) }), h); ser.forEach(function (x) { el('th', 'num', x.label, h); });
@@ -1047,7 +1189,7 @@
      spec.expandable (DS-20): each step row is a button that opens the step's detail in place; clicking a
      segment in the top strip opens the same row; time not covered by a step gets its own row. By default one step is
      open at a time (opening a step closes the one before). An "Expand all" / "Collapse all" button above the rows
-     (labels timeline.expandAll, timeline.collapseAll) opens or closes every step (DS-38); while more than one is open,
+     (labels timeline.expandAll, timeline.collapseAll) opens or closes every step (DS-43); while more than one is open,
      each row toggles on its own, so two can be read side by side. API: openStep(i), openAll(on). Step fields used by the detail: facts [[label, value, isNumber]], sources [...],
      sourcesLabel, raw [{ label, text, note? } | { label, state: 'pending' | 'expired', note? }]. All text via textContent. */
   function renderTimeline(c, W) {
@@ -1072,7 +1214,7 @@
     /* axis */
     var ax = el('div', 'mcc-tl__axis', null, wrap), step = total > 8000 ? 2000 : 1000;
     for (var t = 0; t <= total + 1; t += step) { var tk = el('span', 'mcc-tl__tick', (t / 1000) + 's', ax); tk.style.setProperty('left', pctOf(t)); }
-    /* Expand all / Collapse all (DS-38): one button that opens or closes every step */
+    /* Expand all / Collapse all (DS-43): one button that opens or closes every step */
     var allBtn = null;
     if (ex && d.steps.length > 1) {
       var bar = el('div', 'mcc-tl__allbar', null, wrap);
@@ -1216,7 +1358,7 @@
     mount: function (host, spec) {
       var ch = new Chart(host, spec);
       return { el: host, update: function (d) { ch.update(d); }, destroy: function () { ch.destroy(); }, setTable: function (on) { if (ch.toggle) ch.setTable(on); },
-        /* timeline with expandable: open step i alone (-1 closes all) (DS-20); open or close every step (DS-38) */
+        /* timeline with expandable: open step i alone (-1 closes all) (DS-20); open or close every step (DS-43) */
         openStep: function (i) { ch.openSet = i >= 0 ? [i] : []; ch.dirty = true; ch.render(); },
         openAll: function (on) { var n = ch.spec.data && ch.spec.data.steps ? ch.spec.data.steps.length : 0, a = [];
           if (on) for (var k = 0; k < n; k++) a.push(k); ch.openSet = a; ch.dirty = true; ch.render(); } };
@@ -1227,6 +1369,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.6.0'
+    version: '1.7.1'
   };
 })(window);
