@@ -250,6 +250,177 @@
             </div>
           </section>
 
+          <!-- Batch 5: DS-33 ranked list, DS-34 filter checklist, DS-35 filter pills, DS-36 small switch -->
+          <section class="ccard" id="rcard">
+            <header class="ccard__head">
+              <h3 class="ccard__title" id="rcard-title">D:sources</h3>
+              <span class="ccard__meta"
+                ><span class="segmented segmented--sm" id="segsm"
+                  ><button type="button" aria-pressed="true">D:a</button
+                  ><button type="button" aria-pressed="false">D:b</button></span
+                ><button
+                  class="iconbtn fbtn"
+                  id="fbtn"
+                  type="button"
+                  aria-controls="fpop"
+                  aria-label="D:filter"
+                >
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" /></svg
+                  ><span class="fbtn__n"></span><span class="vh"></span></button
+              ></span>
+            </header>
+            <ul class="rlist" id="rlist">
+              <li class="rlist__row is-on" id="rl-on">
+                <span class="rlist__name"
+                  ><svg class="rlist__tick" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" /></svg
+                  ><span>D:r1</span></span
+                ><span class="rlist__n">D:100</span
+                ><span class="rlist__bar" id="rl-bar-full" aria-hidden="true"></span>
+              </li>
+              <li class="rlist__row">
+                <span class="rlist__name"><span>D:r2</span></span
+                ><span class="rlist__n">D:50</span
+                ><span class="rlist__bar" id="rl-bar-half" aria-hidden="true"></span>
+              </li>
+              <li class="rlist__row">
+                <span class="rlist__name"><span>D:r3</span></span
+                ><span class="rlist__n">D:3</span
+                ><span class="rlist__bar" aria-hidden="true"></span>
+              </li>
+              <li class="rlist__row">
+                <span class="rlist__name"><span>D:r4</span></span
+                ><span class="rlist__n">D:4</span
+                ><span class="rlist__bar" aria-hidden="true"></span>
+              </li>
+              <li class="rlist__row">
+                <span class="rlist__name"><span>D:r5</span></span
+                ><span class="rlist__n">D:5</span
+                ><span class="rlist__bar" aria-hidden="true"></span>
+              </li>
+              <li class="rlist__row is-none" id="rl-none">
+                <span class="rlist__name" id="rl-none-name"><span>D:r6</span></span
+                ><span class="rlist__none">D:none</span>
+              </li>
+              <li class="rlist__row" id="rl-hidden" hidden>
+                <span class="rlist__name"><span>D:r7</span></span
+                ><span class="rlist__n">D:7</span
+                ><span class="rlist__bar" aria-hidden="true"></span>
+              </li>
+            </ul>
+            <button
+              class="rlist__more"
+              id="rl-more"
+              type="button"
+              aria-expanded="false"
+              aria-controls="rlist"
+            >
+              D:all-7
+            </button>
+            <ul class="rlist rlist--pct" id="rlist-pct">
+              <li class="rlist__row" id="rl-pct-row">
+                <span class="rlist__name"><span>D:p1</span></span
+                ><span class="rlist__n">D:9</span><span class="rlist__bar" aria-hidden="true"></span
+                ><span class="rlist__pct">D:90</span>
+              </li>
+            </ul>
+            <div class="fpop" id="fpop" role="dialog" aria-label="D:filter" hidden>
+              <div class="fpop__head">
+                <h3 class="fpop__title">D:filter-title</h3>
+                <span class="fpop__hint">D:hint</span>
+              </div>
+              <input class="input fpop__search" id="fsearch" type="search" aria-label="D:search" />
+              <ul class="fpop__list" id="flist">
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v1" id="fcheck1" /><span class="check__box"
+                      ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" /></svg></span
+                    ><span class="check__name">D:alpha</span
+                    ><span class="check__n">D:1</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v2" /><span class="check__box"
+                      ><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5" /></svg></span
+                    ><span class="check__name">D:beta</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v3" /><span class="check__box"></span
+                    ><span class="check__name">D:v3</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v4" /><span class="check__box"></span
+                    ><span class="check__name">D:v4</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v5" /><span class="check__box"></span
+                    ><span class="check__name">D:v5</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v6" /><span class="check__box"></span
+                    ><span class="check__name">D:v6</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v7" /><span class="check__box"></span
+                    ><span class="check__name">D:v7</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v8" /><span class="check__box"></span
+                    ><span class="check__name">D:v8</span></label
+                  >
+                </li>
+                <li>
+                  <label class="check"
+                    ><input type="checkbox" value="v9" /><span class="check__box"></span
+                    ><span class="check__name">D:v9</span></label
+                  >
+                </li>
+              </ul>
+              <p class="fpop__empty" id="fempty" hidden>D:empty</p>
+              <div class="fpop__foot">
+                <button class="btn btn--ghost" type="button" data-mcui-clear>D:clear</button
+                ><button
+                  class="btn btn--primary"
+                  id="fapply"
+                  type="button"
+                  data-mcui-apply
+                ></button>
+              </div>
+            </div>
+            <div class="fpop-scrim" id="fscrim" data-for="fpop" hidden></div>
+          </section>
+
+          <div class="fpills" id="fpills">
+            <div class="fpills__row">
+              <span class="fpills__group"
+                ><span class="fpills__dim" id="fpills-dim">D:source</span
+                ><button class="fpills__pill" id="fpill" type="button" aria-label="D:remove">
+                  <span>D:pill</span
+                  ><svg class="fpills__x" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg></button
+              ></span>
+              <button class="btn btn--ghost fpills__clear" type="button">D:clear-all</button>
+            </div>
+            <p class="fpills__sum" id="fsum">D:from <b id="fsum-b">D:pill</b></p>
+          </div>
+
           <div class="dt-scroll" id="dtscroll" tabindex="0" role="region" aria-label="D:versions">
             <table class="dt dt--compact" id="dtc">
               <thead>

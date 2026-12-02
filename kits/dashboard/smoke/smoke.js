@@ -476,7 +476,7 @@
   });
 
   // ---- Batch 2: DS-15 side panel, DS-16 queue row, DS-17 toast with an action
-  var phone = window.innerWidth <= 760;
+  var phone = window.innerWidth <= 720;
   probe("DS-15 split panel: width, limits, label, close and open", function () {
     var el = $("#split");
     var api = el.__mcui;
@@ -525,7 +525,7 @@
     var plain = paint($("#qrow1"));
     var clamp = css($("#qrow1-q"), "-webkit-line-clamp");
     var lh = parseFloat(css($("#qrow1-q"), "line-height"));
-    var hgt = $("#qrow1-q").getBoundingClientRect().height;
+    var hgt = $("#qrow1-q").offsetHeight; // CSS px, like line-height (the wide step's zoom scales the box)
     return sel !== plain && clamp === "2" && hgt <= lh * 2 + 1
       ? true
       : "selected " + sel + " plain " + plain + ", clamp " + clamp + ", height " + hgt + "/" + lh;
@@ -603,9 +603,17 @@
     var axis = $$("text.mcc-axis", el).some(function (t) {
       return t.textContent === "D:hours";
     });
+    // fill: the row of cells reaches the chart's right edge (cells grow past 22 px on a wide chart and
+    // shrink on a narrow one); a plain heatmap stops at 22 px cells instead
+    var svgEl = $("svg[role=img]", el);
+    var svgW = svgEl ? Number(svgEl.getAttribute("width")) : 0;
+    var right = cells.reduce(function (m, r) {
+      return Math.max(m, Number(r.getAttribute("x")) + Number(r.getAttribute("width")));
+    }, 0);
+    var fills = svgW > 0 && svgW - right <= Math.max(2, w);
     var wantWide = !phone; // on a phone 22 px cells already fill the width
     return cells.length === 168 &&
-      (!wantWide || w > 22) &&
+      (!wantWide || fills) &&
       lead &&
       lead.textContent === "D:lead-in" &&
       axis
@@ -614,6 +622,10 @@
           cells.length +
           " width " +
           w +
+          ", row ends " +
+          right +
+          " of " +
+          svgW +
           ", lead " +
           (lead && lead.textContent) +
           ", axis " +
@@ -645,7 +657,7 @@
   });
   probe("DS-26 stat row columns follow the width", function () {
     var cols = css($("#stats"), "grid-template-columns").split(" ").filter(Boolean).length;
-    var want = window.innerWidth > 1100 ? 6 : window.innerWidth > 760 ? 3 : 2;
+    var want = window.innerWidth > 1100 ? 6 : window.innerWidth > 720 ? 3 : 2;
     var pad = css($("#stats .stat--compact"), "padding-top");
     return cols === want && pad === "12px"
       ? true
@@ -737,7 +749,7 @@
     var wantOver = resolved("color", "var(--data-down)");
     var size = css($("#bnum-near .stat__value"), "font-size");
     var cols = css($("#bfacts"), "grid-template-columns").split(" ").filter(Boolean).length;
-    var wantCols = window.innerWidth > 760 ? 4 : 2;
+    var wantCols = window.innerWidth > 720 ? 4 : 2;
     return head === 0 &&
       track &&
       track.getAttribute("aria-label") &&
@@ -767,7 +779,7 @@
   probe("DS-30 five across: 5, 3 or 2 columns, the fifth across both on a phone", function () {
     var grid = $("#stats5");
     var cols = css(grid, "grid-template-columns").split(" ").filter(Boolean).length;
-    var want = window.innerWidth > 1100 ? 5 : window.innerWidth > 760 ? 3 : 2;
+    var want = window.innerWidth > 1100 ? 5 : window.innerWidth > 720 ? 3 : 2;
     var fifth = $("#stats5-fifth").getBoundingClientRect().width;
     var full = grid.getBoundingClientRect().width;
     var spans = Math.abs(fifth - full) < 1;
@@ -840,6 +852,280 @@
           " want " +
           tint;
   });
+  // ---- Batch 5: DS-33 ranked list, DS-34 filter checklist, DS-35 filter pills, DS-36 small switch
+  probe(
+    "DS-33 ranked list: share bar, hidden rows, ticked and empty rows, percent column",
+    function () {
+      var full = $("#rl-bar-full");
+      var half = $("#rl-bar-half");
+      full.style.setProperty("--share", "100%");
+      half.style.setProperty("--share", "50%");
+      var fill = function (b) {
+        return parseFloat(getComputedStyle(b, "::after").width) / b.offsetWidth; // both in CSS px
+      };
+      var fFull = fill(full);
+      var fHalf = fill(half);
+      var barH = css(half, "height");
+      var fillColour = getComputedStyle(half, "::after").backgroundColor;
+      var wantFill = resolved("background-color", "var(--chart-1)");
+      var name = css($("#rl-on .rlist__name"), "font-size");
+      var onWeight = css($("#rl-on .rlist__name"), "font-weight");
+      var noneColour = css($("#rl-none-name"), "color");
+      var muted = resolved("color", "var(--text-muted)");
+      var num = css($("#rl-on .rlist__n"), "font-family");
+      var display = resolved("font-family", "var(--font-display)");
+      var hiddenRow = css($("#rl-hidden"), "display");
+      var pctCols = css($("#rl-pct-row"), "grid-template-columns")
+        .split(" ")
+        .filter(Boolean).length;
+      var plainCols = css($("#rl-on"), "grid-template-columns").split(" ").filter(Boolean).length;
+      return Math.abs(fFull - 1) < 0.02 &&
+        Math.abs(fHalf - 0.5) < 0.02 &&
+        barH === "8px" &&
+        fillColour === wantFill &&
+        name === "12.5px" &&
+        onWeight === "600" &&
+        noneColour === muted &&
+        num === display &&
+        hiddenRow === "none" &&
+        pctCols === 4 &&
+        plainCols === 3
+        ? true
+        : "fill " +
+            fFull.toFixed(2) +
+            "/" +
+            fHalf.toFixed(2) +
+            ", bar " +
+            barH +
+            " " +
+            fillColour +
+            ", name " +
+            name +
+            " " +
+            onWeight +
+            ", none " +
+            noneColour +
+            ", count font " +
+            num +
+            ", hidden row " +
+            hiddenRow +
+            ", columns " +
+            plainCols +
+            "/" +
+            pctCols;
+    },
+  );
+  probe("DS-34 filter checklist: opens, searches, applies, closes, placed by room", function () {
+    if (typeof U.checklist !== "function") return "no MCUI.checklist";
+    var btn = $("#fbtn");
+    var pop = $("#fpop");
+    var applied = null;
+    btn.addEventListener("mcui:apply", function (e) {
+      applied = e.detail && e.detail.values;
+    });
+    var f = U.checklist(btn);
+    var fails = [];
+    function want(ok, what) {
+      if (!ok) fails.push(what);
+    }
+    // laptop: room below the button, so it opens below; phone: a bottom sheet with the page locked
+    btn.scrollIntoView({ block: "start" });
+    f.open();
+    want(!pop.hidden && btn.getAttribute("aria-expanded") === "true", "opens");
+    want(css(pop, "box-shadow") !== "none", "overlay shadow");
+    if (phone) {
+      want(css(pop, "position") === "fixed", "phone sheet is fixed, got " + css(pop, "position"));
+      want(!$("#fscrim").hidden && css($("#fscrim"), "display") === "block", "phone scrim shows");
+      want(document.documentElement.classList.contains("is-locked"), "phone page locked");
+      want(document.activeElement === $("#fcheck1"), "phone focus on the first checkbox");
+    } else {
+      want(pop.offsetWidth === 300, "300 CSS px wide, got " + pop.offsetWidth);
+      want(
+        pop.getBoundingClientRect().top >= btn.getBoundingClientRect().bottom,
+        "opens below with room below",
+      );
+      want(document.activeElement === $("#fsearch"), "laptop focus on the search");
+    }
+    // search: shown past 8 rows; filters rows; "nothing matches"
+    var search = $("#fsearch");
+    want(!search.hidden, "search shows with 9 rows");
+    search.value = "alpha";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    var shown = $$("#flist > li").filter(function (li) {
+      return !li.hidden;
+    }).length;
+    want(shown === 1, "search leaves 1 row, got " + shown);
+    search.value = "zzz";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    want(!$("#fempty").hidden, "empty line shows");
+    // tick two: Apply reads applyN; the checkbox takes the signal fill
+    $$("#flist input")
+      .slice(0, 2)
+      .forEach(function (c) {
+        c.checked = true;
+        c.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    want(
+      $("#fapply").textContent === "[[filter.applyN]] 2",
+      "apply label " + $("#fapply").textContent,
+    );
+    want(
+      css($("#fcheck1 + .check__box"), "background-color") ===
+        resolved("background-color", "var(--color-signal)"),
+      "checked box is signal",
+    );
+    $("#fapply").click();
+    want(pop.hidden, "apply closes");
+    want(JSON.stringify(applied) === '["v1","v2"]', "mcui:apply values " + JSON.stringify(applied));
+    want(btn.classList.contains("is-on"), "button lights up");
+    want($(".fbtn__n", btn).textContent === "2", "button count");
+    want(
+      $(".vh", btn).textContent === "[[filter.selected]] 2",
+      "hidden count " + $(".vh", btn).textContent,
+    );
+    want(document.activeElement === btn, "focus back on the button");
+    want(!document.documentElement.classList.contains("is-locked"), "page unlocked");
+    // Escape closes without applying
+    f.open();
+    $$("#flist input")[2].checked = true;
+    pop.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    want(pop.hidden && document.activeElement === btn, "escape closes, focus back");
+    want(JSON.stringify(f.values()) === '["v1","v2"]', "escape does not apply");
+    // laptop: little room below and more above, so it opens above
+    if (!phone) {
+      btn.scrollIntoView({ block: "end" });
+      f.open();
+      want(
+        pop.getBoundingClientRect().bottom <= btn.getBoundingClientRect().top,
+        "opens above when the room below is short",
+      );
+      f.close();
+    }
+    window.scrollTo(0, 0);
+    return fails.length ? fails.join("; ") : true;
+  });
+  probe("DS-35 filter pills: signal pill, 280 px cap, group label, summary values", function () {
+    var pill = $("#fpill");
+    var signal = resolved("color", "var(--color-signal)");
+    var dim = $("#fpills-dim");
+    var b = $("#fsum-b");
+    var got = {
+      border: css(pill, "border-top-color"),
+      colour: css(pill, "color"),
+      size: css(pill, "font-size"),
+      weight: css(pill, "font-weight"),
+      max: css(pill, "max-width"),
+      x: css($(".fpills__x", pill), "width"),
+      dim: css(dim, "font-size") + " " + css(dim, "text-transform"),
+      sum: css($("#fsum"), "font-size"),
+      b: css(b, "font-weight"),
+    };
+    return got.border === signal &&
+      got.colour === signal &&
+      got.size === "12px" &&
+      got.weight === "600" &&
+      got.max === "280px" &&
+      got.x === "13px" &&
+      got.dim === "10.5px uppercase" &&
+      got.sum === "12.5px" &&
+      got.b === "600"
+      ? true
+      : JSON.stringify(got);
+  });
+  probe("DS-36 the small switch: 11.5 px, 4 / 11 px padding", function () {
+    var b = $("#segsm button");
+    var got = css(b, "font-size") + " " + css(b, "padding-top") + " " + css(b, "padding-left");
+    return got === "11.5px 4px 11px" ? true : got;
+  });
+
+  // ---- DS-37 page widths (three steps) and DS-38 expand all / collapse all
+  probe("DS-37 page widths: content cap, side padding and the wide step's scale", function () {
+    var w = window.innerWidth;
+    var app = $("#app");
+    var main = $(".app__main", app);
+    var wrap = $(".app__wrap", app);
+    var zoom = parseFloat(css(app, "zoom") || "1");
+    var wantZoom = w >= 1600 ? 1.25 : 1;
+    // rendered side padding: the gap between the main column's edge and its content
+    var pad = Math.round(wrap.getBoundingClientRect().left - main.getBoundingClientRect().left);
+    var wantPad = w <= 720 ? 24 : w >= 1600 ? 80 : 64;
+    var cap = css(wrap, "max-width");
+    var wantCap = w <= 720 ? cap : "1280px";
+    var midCollapsed = app.classList.contains("is-rail-collapsed");
+    var wantMid = w > 720 && w <= 1100;
+    return zoom === wantZoom && pad === wantPad && cap === wantCap && midCollapsed === wantMid
+      ? true
+      : "width " +
+          w +
+          ": zoom " +
+          zoom +
+          " want " +
+          wantZoom +
+          ", padding " +
+          pad +
+          " want " +
+          wantPad +
+          ", cap " +
+          cap +
+          ", rail collapsed " +
+          midCollapsed +
+          " want " +
+          wantMid;
+  });
+  probe("DS-38 timeline: expand all, collapse all, several open at once", function () {
+    var el = host("chart-timeline-all");
+    var ch = C.mount(el, {
+      type: "timeline",
+      title: "D:tl-all",
+      expandable: true,
+      data: {
+        total: 3000,
+        steps: [
+          { label: "D:a0", kind: "model", start: 0, dur: 800 },
+          { label: "D:a1", kind: "search", start: 900, dur: 800 },
+          { label: "D:a2", kind: "gate", start: 1800, dur: 800 },
+        ],
+      },
+    });
+    function open() {
+      return $$('.mcc-tl__toggle[aria-expanded="true"]', el).length;
+    }
+    function row(i) {
+      return $$(".mcc-tl__toggle", el)[i];
+    }
+    var all = $(".mcc-tl__all", el);
+    if (!all) return "no expand-all button";
+    if (typeof ch.openAll !== "function") return "no openAll()";
+    var fails = [];
+    function want(ok, what) {
+      if (!ok) fails.push(what);
+    }
+    want(all.textContent === "[[timeline.expandAll]]", "label " + all.textContent);
+    want(all.getAttribute("aria-expanded") === "false", "starts not expanded");
+    want((all.getAttribute("aria-controls") || "").split(" ").length === 3, "controls every step");
+    want(css(all, "font-size") === "11px", "11 px");
+    want(css(all, "color") === resolved("color", "var(--color-signal)"), "signal colour");
+    all.click();
+    want(open() === 3, "expand all opens 3, got " + open());
+    want($$(".mcc-tl__seg.is-on", el).length === 3, "strip lights every open step");
+    all = $(".mcc-tl__all", el);
+    want(all.textContent === "[[timeline.collapseAll]]", "then reads collapse all");
+    want(all.getAttribute("aria-expanded") === "true", "aria-expanded true");
+    row(0).click();
+    want(open() === 2, "several open: one row closes alone, got " + open());
+    row(0).click();
+    want(open() === 3, "several open: it reopens beside the others, got " + open());
+    $(".mcc-tl__all", el).click();
+    want(open() === 0, "collapse all closes every step");
+    row(0).click();
+    row(1).click();
+    want(open() === 1 && row(1).getAttribute("aria-expanded") === "true", "default: one at a time");
+    ch.openAll(true);
+    want(open() === 3, "openAll(true)");
+    ch.openAll(false);
+    want(open() === 0, "openAll(false)");
+    return fails.length ? fails.join("; ") : true;
+  });
   probe("DS-21 a listed zone gets its own tag and hours", function () {
     var zone = "America/Los_Angeles";
     C.configure({ zones: { "America/Los_Angeles": "[[zone.listed]]" } });
@@ -867,7 +1153,7 @@
         allowed.add(new Intl.DateTimeFormat("en-US", { weekday: w, timeZone: "UTC" }).format(day));
       });
     });
-    var scopes = $$("#charts, #meta, #drange, #railtoggle, #tile-chip");
+    var scopes = $$("#charts, #meta, #drange, #railtoggle, #tile-chip, #rcard, #fpills");
     var strings = [];
     scopes.forEach(function (s) {
       var walk = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
