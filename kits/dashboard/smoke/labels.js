@@ -55,6 +55,8 @@ window.SMOKE_LABELS = {
     "th.ofFirst": "[[th.ofFirst]]",
     "summary.strip": "[[summary.strip]] {title} {rows}",
     "summary.stripRow": "[[summary.stripRow]] {label} {p50} {p95}",
+    "summary.lines": "[[summary.lines]] {title} {list}",
+    "summary.linesItem": "[[summary.linesItem]] {label} {total}",
     "strip.p50": "[[strip.p50]] {value}",
     "strip.p95": "[[strip.p95]] {value}",
     "strip.tipP50": "[[strip.tipP50]]",
@@ -87,6 +89,8 @@ window.SMOKE_LABELS = {
     "timeline.sources": "[[timeline.sources]]",
     "timeline.pending": "[[timeline.pending]]",
     "timeline.expired": "[[timeline.expired]]",
+    "timeline.expandAll": "[[timeline.expandAll]]",
+    "timeline.collapseAll": "[[timeline.collapseAll]]",
     "text.expand": "[[text.expand]]",
     "text.collapse": "[[text.collapse]]",
     "votes.none": "[[votes.none]]",
@@ -100,9 +104,7 @@ window.SMOKE_LABELS = {
     "chip.hourly": "[[chip.hourly]]",
     "chip.daily": "[[chip.daily]]",
     "chip.prelim": "[[chip.prelim]]",
-    "chip.stale": "[[chip.stale]]",
-    "summary.linesItem": "[[summary.linesItem]] {label} {total}",
-    "summary.lines": "[[summary.lines]] {title} {list}"
+    "chip.stale": "[[chip.stale]]"
   },
   "ui": {
     "range.summary": "[[range.summary]] {from} {to} {n}",
@@ -113,6 +115,9 @@ window.SMOKE_LABELS = {
     "range.zoneNote": "[[range.zoneNote]]",
     "rail.collapse": "[[rail.collapse]]",
     "rail.expand": "[[rail.expand]]",
-    "split.value": "[[split.value]] {n}"
+    "split.value": "[[split.value]] {n}",
+    "filter.apply": "[[filter.apply]]",
+    "filter.applyN": "[[filter.applyN]] {n}",
+    "filter.selected": "[[filter.selected]] {n}"
   }
 };

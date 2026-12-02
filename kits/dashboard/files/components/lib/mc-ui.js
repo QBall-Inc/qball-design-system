@@ -1,4 +1,4 @@
-/* MCUI 1.4.0, the behaviour for the app controls of the Ashay Kubal Design System (components/lib/mc-ui.js).
+/* MCUI 1.5.2, the behaviour for the app controls of the Ashay Kubal Design System (components/lib/mc-ui.js).
    One vanilla file, no dependencies. It writes no HTML strings and runs no generated code: it wires markup that is
    already on the page with addEventListener, and changes only attributes, classes and textContent.
    The file holds no wording: every visible or spoken string is a label the page passes (the AppShell README lists the keys).
@@ -8,11 +8,14 @@
                              attention list, plain-text expand)
         MCUI.dialog(el)      a modal or sheet: open(opener), close(), Escape, focus kept inside
         MCUI.dateRange(el, { maxDays, today })   presets plus custom from / to
-        MCUI.railToggle(btn, { key })   the collapsible rail's toggle (state in localStorage "mc.rail")
+        MCUI.railToggle(btn, { key })   the collapsible rail's toggle (state in localStorage "mc.rail", and "mc.rail.mid"
+                             from 721 to 1,100 px, where it starts collapsed)
         MCUI.chipsOther(box) the text box under a chip set that opens when "other" is picked ([data-other-for])
         MCUI.split(el, { key, min, minDetail, width })   list | handle | detail panes: drag, keys, reset, open(opener), close()
+        MCUI.checklist(btn, { values })   a filter button and the checklist it opens (.fbtn, .fpop, .check): popover or sheet,
+                             search, Clear, Apply; open(), close(), values([…]) (DS-34)
         MCUI.init(root)      wires every [data-mcui] and [data-other-for] element under root
-   Each returns an object with destroy(). Events (bubbling): mcui:tab, mcui:toggle, mcui:open, mcui:close, mcui:range, mcui:rail, mcui:other, mcui:split. */
+   Each returns an object with destroy(). Events (bubbling): mcui:tab, mcui:toggle, mcui:open, mcui:close, mcui:range, mcui:rail, mcui:other, mcui:split, mcui:apply. */
 (function (root) {
   'use strict';
   var doc = root.document;
@@ -21,6 +24,8 @@
   function fire(el, name, detail) { try { el.dispatchEvent(new CustomEvent(name, { detail: detail, bubbles: true })); } catch (e) { /* old browsers */ } }
   function byId(id) { return id ? doc.getElementById(id) : null; }
   function done(list) { return { destroy: function () { while (list.length) list.pop()(); } }; }
+  /* screen pixels per CSS pixel for an element: 1, or the CSS zoom of the wide step (DS-37) */
+  function zoomOf(el) { var w = el && el.offsetWidth; return w ? el.getBoundingClientRect().width / w : 1; }
 
   /* ---------- Settings: labels and time zone (DS-21) ---------- */
   var CONF = { labels: {}, timeZone: 'UTC' }, warned = {};
@@ -188,23 +193,31 @@
     try { if (val === undefined) return root.localStorage.getItem(key); root.localStorage.setItem(key, val); } catch (e) { /* storage off */ }
     return null;
   }
+  /* The rail has two remembered states: one for laptops (above 1,100 px; key "mc.rail", default from the markup) and one
+     for the narrow end of the normal step, 721 to 1,100 px (key "mc.rail.mid", default collapsed, DS-37), where an open
+     rail would squeeze the content. Crossing 1,100 px applies that range's state. ?rail= wins for the load. */
+  var MID_Q = '(min-width: 721px) and (max-width: 1100px)';
   function railToggle(btn, opts) {
     opts = opts || {};
     var off = [], key = opts.key || btn.getAttribute('data-mcui-key') || 'mc.rail';
     var app = btn.closest ? btn.closest('.app') : null;
     if (!app) return done(off);
+    var mq = root.matchMedia ? root.matchMedia(MID_Q) : null, markup = app.classList.contains('is-rail-collapsed');
+    function mid() { return !!(mq && mq.matches); }
+    function keyNow() { return mid() ? key + '.mid' : key; }
     function set(collapsed, save) {
       app.classList.toggle('is-rail-collapsed', collapsed);
       var label = L(collapsed ? 'rail.expand' : 'rail.collapse');
       btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
       btn.setAttribute('aria-label', label); btn.setAttribute('title', label);
-      if (save) store(key, collapsed ? 'collapsed' : 'open');
+      if (save) store(keyNow(), collapsed ? 'collapsed' : 'open');
       fire(btn, 'mcui:rail', { collapsed: collapsed });
     }
+    function want() { var saved = store(keyNow()); return saved ? saved === 'collapsed' : (mid() ? true : markup); }
     var q = /[?&]rail=(collapsed|open)/.exec(root.location ? root.location.search : '');
-    var saved = store(key);  /* nothing saved: the markup decides (.is-rail-collapsed on .app) */
-    set(q ? q[1] === 'collapsed' : saved ? saved === 'collapsed' : app.classList.contains('is-rail-collapsed'), false);
+    set(q ? q[1] === 'collapsed' : want(), false);
     on(btn, 'click', function () { set(!app.classList.contains('is-rail-collapsed'), true); }, off);
+    if (mq && mq.addEventListener) { var flip = function () { set(want(), false); }; mq.addEventListener('change', flip); off.push(function () { mq.removeEventListener('change', flip); }); }
     var api = done(off); api.set = function (c) { set(!!c, true); }; return api;
   }
 
@@ -236,7 +249,7 @@
      Drag the handle, or Left / Right (24 px; Shift 96 px), Home / End for the limits; double-click resets.
      The list keeps at least `min` px (340) and the detail at least `minDetail` px (440); the width is remembered per browser
      (localStorage `key`, default "mc.split.list"; ?split=<px> wins for that load). open(opener) shows the detail pane
-     (on a phone, 760 px and below or .split--phone, as a full-screen sheet with the page locked); close(), the
+     (on a phone, 720 px and below or .split--phone, as a full-screen sheet with the page locked); close(), the
      [data-mcui-close] button inside it, or Escape from the list or the detail removes it and puts focus back on the
      opener. Fires mcui:split with { open, width }. */
   function split(el, opts) {
@@ -246,8 +259,8 @@
     var MIN = opts.min || num('data-min', 340), MIN_D = opts.minDetail || num('data-min-detail', 440), DEF = opts.width || num('data-width', 400);
     var key = opts.key || el.getAttribute('data-mcui-key') || 'mc.split.list', w = DEF, opener = null, drag = null;
     var html = doc.documentElement;
-    function phone() { return el.classList.contains('split--phone') || !!(root.matchMedia && root.matchMedia('(max-width: 760px)').matches); }
-    function limits() { var full = el.getBoundingClientRect().width; return { min: MIN, max: Math.max(MIN, Math.round(full - MIN_D)) }; }
+    function phone() { return el.classList.contains('split--phone') || !!(root.matchMedia && root.matchMedia('(max-width: 720px)').matches); }
+    function limits() { var full = el.offsetWidth || el.getBoundingClientRect().width; return { min: MIN, max: Math.max(MIN, Math.round(full - MIN_D)) }; }
     function setW(px, save) {
       var b = limits(); w = Math.round(Math.min(b.max, Math.max(b.min, px)));
       el.style.setProperty('--split-list-w', w + 'px');
@@ -277,11 +290,11 @@
       on(handle, 'pointerdown', function (ev) {
         if (ev.button !== 0) return;
         ev.preventDefault();
-        drag = { x: ev.clientX, w: list ? list.getBoundingClientRect().width : w };
+        drag = { x: ev.clientX, w: list ? list.offsetWidth : w, k: zoomOf(el) };
         if (handle.setPointerCapture) handle.setPointerCapture(ev.pointerId);
         handle.classList.add('is-dragging'); el.classList.add('is-resizing');
       }, off);
-      on(handle, 'pointermove', function (ev) { if (drag) setW(drag.w + ev.clientX - drag.x, false); }, off);
+      on(handle, 'pointermove', function (ev) { if (drag) setW(drag.w + (ev.clientX - drag.x) / drag.k, false); }, off);
       var end = function () { if (!drag) return; drag = null; handle.classList.remove('is-dragging'); el.classList.remove('is-resizing'); setW(w, true); };
       on(handle, 'pointerup', end, off); on(handle, 'pointercancel', end, off);
       on(handle, 'dblclick', function () { setW(DEF, true); }, off);
@@ -304,6 +317,109 @@
     var api = done(off); api.open = open; api.close = close; api.width = function (px) { if (px != null) setW(px, true); return w; }; return api;
   }
 
+  /* ---------- Filter button and checklist (DS-34) ----------
+     The page writes the markup and every word: a button.fbtn with aria-controls naming a .fpop[role=dialog][hidden] in the
+     same card (title, hint, an input.fpop__search, ul.fpop__list of label.check rows with checkbox values, p.fpop__empty,
+     and the foot's [data-mcui-clear] and [data-mcui-apply] buttons), plus an optional .fpop-scrim[data-for=<pop id>] for
+     the phone sheet. MCUI opens it below the button, or above when the room below is short and there is more above (the
+     list scrolls inside the side with more room), re-places it on resize, keeps Tab inside, and closes it without
+     applying on Escape, a click outside or the button again, with focus back on the button. The search shows when the
+     list has more than 8 rows. Apply reads "filter.apply" / "filter.applyN" ({n}); the button's hidden text reads
+     "filter.selected" ({n}). Fires mcui:apply { values } on the button. */
+  var PHONE_Q = '(max-width: 720px)';
+  function checklist(btn, opts) {
+    opts = opts || {};
+    var off = [], pop = byId(btn.getAttribute('aria-controls'));
+    if (!pop) return done(off);
+    var host = pop.parentNode, html = doc.documentElement, mq = root.matchMedia ? root.matchMedia(PHONE_Q) : null;
+    var scrim = pop.id ? doc.querySelector('.fpop-scrim[data-for="' + pop.id + '"]') : null;
+    var list = pop.querySelector('.fpop__list'), search = pop.querySelector('.fpop__search'), empty = pop.querySelector('.fpop__empty');
+    var apply = pop.querySelector('[data-mcui-apply]'), clear = pop.querySelector('[data-mcui-clear]');
+    var applied = (opts.values || []).slice(), isOpen = false;
+    host.classList.add('fpop-host');
+    btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+    function phone() { return !!(mq && mq.matches); }
+    function boxes() { return list ? Array.prototype.slice.call(list.querySelectorAll('input[type="checkbox"]')) : []; }
+    function ticked() { return boxes().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+    function sync() { if (!apply) return; var n = ticked().length; apply.textContent = n ? L('filter.applyN', { n: n }) : L('filter.apply'); }
+    function mark() {
+      var n = applied.length, num = btn.querySelector('.fbtn__n'), vh = btn.querySelector('.vh');
+      btn.classList.toggle('is-on', n > 0);
+      if (num) num.textContent = n ? String(n) : '';
+      if (vh) vh.textContent = n ? L('filter.selected', { n: n }) : '';
+    }
+    function filterRows() {
+      if (!search || !list) return;
+      var q = search.value.trim().toLowerCase(), shown = 0;
+      Array.prototype.forEach.call(list.children, function (li) {
+        var on = !q || (li.textContent || '').toLowerCase().indexOf(q) >= 0; li.hidden = !on; if (on) shown++;
+      });
+      if (empty) empty.hidden = shown > 0;
+    }
+    function place() {
+      if (!isOpen || phone()) { pop.style.removeProperty('top'); pop.style.removeProperty('right'); if (list) list.style.removeProperty('max-height'); return; }
+      if (list) list.style.removeProperty('max-height');
+      /* measured in screen pixels, placed in the host's CSS pixels: k divides out the wide step's zoom */
+      var k = zoomOf(host), gap = 6 * k, edge = 12, vh = root.innerHeight, b = btn.getBoundingClientRect(), c = host.getBoundingClientRect();
+      var below = vh - b.bottom - gap - edge, above = b.top - gap - edge, h = pop.offsetHeight * k;
+      var up = h > below && above > below, room = up ? above : below;
+      if (h > room && list) { list.style.maxHeight = Math.max(120, list.offsetHeight - (h - room) / k) + 'px'; h = pop.offsetHeight * k; }
+      pop.classList.toggle('fpop--up', up);
+      pop.style.top = Math.round((up ? b.top - c.top - gap - h : b.bottom - c.top + gap) / k) + 'px';
+      pop.style.right = Math.max(0, Math.round((c.right - b.right) / k)) + 'px';
+    }
+    function focusables() {
+      return Array.prototype.filter.call(pop.querySelectorAll(FOCUSABLE), function (e) { return !e.closest('[hidden]') && e.offsetParent !== null; });
+    }
+    function open() {
+      if (isOpen) return;
+      boxes().forEach(function (c) { c.checked = applied.indexOf(c.value) >= 0; });
+      if (search) { search.value = ''; search.hidden = !list || list.children.length <= 8; }
+      if (list) Array.prototype.forEach.call(list.children, function (li) { li.hidden = false; });
+      if (empty) empty.hidden = true;
+      sync();
+      isOpen = true; pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      if (phone()) { if (scrim) scrim.hidden = false; html.classList.add('is-locked'); }
+      place();
+      var first = (!phone() && search && !search.hidden) ? search : (boxes()[0] || apply);
+      if (first) first.focus();
+      fire(btn, 'mcui:open', {});
+    }
+    function close(back) {
+      if (!isOpen) return;
+      isOpen = false; pop.hidden = true; btn.setAttribute('aria-expanded', 'false');
+      if (scrim) scrim.hidden = true;
+      html.classList.remove('is-locked');
+      if (back !== false) btn.focus();
+      fire(btn, 'mcui:close', {});
+    }
+    pop.hidden = true; if (scrim) scrim.hidden = true; mark();
+    on(btn, 'click', function () { if (isOpen) close(); else open(); }, off);
+    if (list) on(list, 'change', sync, off);
+    if (search) on(search, 'input', filterRows, off);
+    if (clear) on(clear, 'click', function () { boxes().forEach(function (c) { c.checked = false; }); sync(); }, off);
+    if (apply) on(apply, 'click', function () { applied = ticked(); mark(); close(); fire(btn, 'mcui:apply', { values: applied.slice() }); }, off);
+    if (scrim) on(scrim, 'click', function () { close(); }, off);
+    on(pop, 'keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); return; }
+      if (ev.key !== 'Tab') return;
+      var f = focusables(); if (!f.length) return;
+      if (ev.shiftKey && doc.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && doc.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+    }, off);
+    on(doc, 'mousedown', function (ev) {
+      if (!isOpen || pop.contains(ev.target) || btn.contains(ev.target) || (scrim && scrim.contains(ev.target))) return;
+      close(false);   /* focus goes back to the button unless the click lands on something that takes focus itself */
+      setTimeout(function () { var a = doc.activeElement; if (!a || a === doc.body || a === doc.documentElement) btn.focus(); }, 0);
+    }, off);
+    on(root, 'resize', place, off);
+    if (mq && mq.addEventListener) { var flip = function () { close(false); }; mq.addEventListener('change', flip); off.push(function () { mq.removeEventListener('change', flip); }); }
+    var api = done(off);
+    api.open = open; api.close = close;
+    api.values = function (v) { if (v) { applied = v.slice(); mark(); } return applied.slice(); };
+    return api;
+  }
+
   /* ---------- Wiring by attribute ---------- */
   function init(scope) {
     scope = scope || doc;
@@ -311,7 +427,7 @@
     Array.prototype.forEach.call(scope.querySelectorAll('[data-mcui]'), function (el) {
       if (el.__mcui) return;
       var kind = el.getAttribute('data-mcui');
-      var api = kind === 'tabs' ? tabs(el) : kind === 'disclosure' ? disclosure(el) : kind === 'dialog' ? dialog(el) : kind === 'daterange' ? dateRange(el) : kind === 'railtoggle' ? railToggle(el) : kind === 'split' ? split(el) : null;
+      var api = kind === 'tabs' ? tabs(el) : kind === 'disclosure' ? disclosure(el) : kind === 'dialog' ? dialog(el) : kind === 'daterange' ? dateRange(el) : kind === 'railtoggle' ? railToggle(el) : kind === 'split' ? split(el) : kind === 'checklist' ? checklist(el) : null;
       if (api) { el.__mcui = api; made.push(api); }
     });
     Array.prototype.forEach.call(scope.querySelectorAll('[data-other-for]'), function (el) {
@@ -321,5 +437,5 @@
     return made;
   }
 
-  root.MCUI = { tabs: tabs, disclosure: disclosure, dialog: dialog, dateRange: dateRange, railToggle: railToggle, chipsOther: chipsOther, split: split, init: init, configure: configure, version: '1.4.0' };
+  root.MCUI = { tabs: tabs, disclosure: disclosure, dialog: dialog, dateRange: dateRange, railToggle: railToggle, chipsOther: chipsOther, split: split, checklist: checklist, init: init, configure: configure, version: '1.5.2' };
 })(window);

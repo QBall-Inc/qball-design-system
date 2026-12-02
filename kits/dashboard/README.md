@@ -6,17 +6,17 @@ The kit is copied from the QBall design system, without edits. Each release name
 
 ## Files
 
-| File                          | What it is                                                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `tokens.css`                  | Every design token as a CSS custom property, per theme, and the `@font-face` rules for the free fonts.                                |
-| `components/bundle.css`       | Element styles, component classes and chart styles.                                                                                   |
-| `components/lib/mc-charts.js` | MCCharts, the chart script. No dependencies.                                                                                          |
-| `components/lib/mc-ui.js`     | MCUI, the behaviour for tabs, disclosures, dialogs, the date range, the collapsible rail and the "other" reason box. No dependencies. |
-| `fonts/*.woff2`               | Fira Code, Syne, JetBrains Mono and Instrument Serif (Latin subset).                                                                  |
-| `licences/OFL-*.txt`          | The SIL Open Font License 1.1 for each font family. Keep them with the fonts.                                                         |
-| `fonts-berkeley.css`          | Optional. See "Berkeley Mono" below.                                                                                                  |
-| `VERSION`                     | The kit version and the design system version it copies.                                                                              |
-| `SHA256SUMS`                  | The SHA-256 hash of every other file.                                                                                                 |
+| File                          | What it is                                                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.css`                  | Every design token as a CSS custom property, per theme, and the `@font-face` rules for the free fonts.                                                      |
+| `components/bundle.css`       | Element styles, component classes and chart styles.                                                                                                         |
+| `components/lib/mc-charts.js` | MCCharts, the chart script. No dependencies.                                                                                                                |
+| `components/lib/mc-ui.js`     | MCUI, the behaviour for tabs, disclosures, dialogs, the date range, the collapsible rail, the "other" reason box and the filter checklist. No dependencies. |
+| `fonts/*.woff2`               | Fira Code, Syne, JetBrains Mono and Instrument Serif (Latin subset).                                                                                        |
+| `licences/OFL-*.txt`          | The SIL Open Font License 1.1 for each font family. Keep them with the fonts.                                                                               |
+| `fonts-berkeley.css`          | Optional. See "Berkeley Mono" below.                                                                                                                        |
+| `VERSION`                     | The kit version and the design system version it copies.                                                                                                    |
+| `SHA256SUMS`                  | The SHA-256 hash of every other file.                                                                                                                       |
 
 ## Verify the download
 
@@ -62,6 +62,19 @@ MCUI.configure({ labels: { "rail.collapse": "…" }, timeZone: "Europe/Paris" })
 - A missing label key renders nothing and logs one console warning that names the key.
 - The design system's ChartKit and AppShell component pages list every key.
 - Timeline steps take a stable `kind` (`model`, `search`, `gate` or `profile`). The colour follows the kind, never the label.
+
+## Page widths
+
+The kit follows the website's three steps:
+
+| Step      | Screen width    | Content width  | Side padding |
+| --------- | --------------- | -------------- | ------------ |
+| hand-held | up to 720 px    | the screen     | 24 px        |
+| normal    | 721 to 1,599 px | up to 1,280 px | 64 px        |
+| wide      | from 1,600 px   | up to 1,600 px | 80 px        |
+
+- At the wide step, CSS `zoom: 1.25` on `.app` draws everything 1.25 times larger. Write your own page CSS in plain pixels and it scales with the rest.
+- From 721 to 1,100 px the rail starts collapsed. Opened there, the side padding drops to 32 px.
 
 ## Berkeley Mono
 

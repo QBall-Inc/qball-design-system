@@ -1257,7 +1257,7 @@ html[data-theme="dark"] .theme-toggle .ic-moon { display: inline; }
 .qclaim__lvl{font-size:10px;color:var(--text-muted);font-family:var(--font-display)}
 
 /* ==========================================================================
-   Charts (MCCharts 1.5.0): chart frame, axes, series colours, the data-state language,
+   Charts (MCCharts 1.6.0): chart frame, axes, series colours, the data-state language,
    legend keys, tooltip, tables, the meter with an alert tick, the step timeline,
    the freshness chip and the time-zone tag. Colours come from the chart-* tokens.
    Drawn by components/lib/mc-charts.js; see the ChartKit card.
@@ -1392,6 +1392,9 @@ html[data-theme="dark"] .theme-toggle .ic-moon { display: inline; }
 .mcc-tl__foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--text-muted); font-size: 11px; }
 /* expandable steps (spec.expandable, DS-20): a row head is a button; one step's detail opens in place */
 .mcc-tl--ex .mcc-tl__rows { gap: 6px; }
+.mcc-tl__allbar { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
+.mcc-tl__all { padding: 2px 0; border: 0; background: none; font: inherit; font-size: 11px; color: var(--color-signal); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.mcc-tl__all:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; border-radius: 2px; }
 .mcc-tl__toggle { display: flex; align-items: center; gap: 8px; width: calc(100% + 12px); margin: 0 -6px; padding: 5px 6px; border: 0; border-radius: var(--radius-sm);
   background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mcc-tl__toggle:hover { background: var(--ctl-bg, var(--bg-surface)); }
@@ -1722,11 +1725,15 @@ html.is-locked { overflow: hidden; }
 .dt--fixed { table-layout: fixed; }
 .dt--fixed th, .dt--fixed td { white-space: nowrap; }
 
-/* ---------- AppShell (DS-12): rail on a laptop, bottom tab bar and More sheet on a phone ---------- */
-.app { display: flex; min-height: 100vh; }
+/* ---------- AppShell (DS-12): rail on a laptop, bottom tab bar and More sheet on a phone ----------
+   Page widths, the three steps of the website (DS-37): hand-held up to 720 px (24 px side padding); normal 721 to 1,599 px
+   (content up to 1,280 px, 64 px side padding); wide from 1,600 px, where the whole dashboard is drawn 1.25 times larger
+   (CSS zoom on .app and on any overlay beside it in body): content up to 1,600 px, 80 px side padding, and type, spacing,
+   controls, chart heights, the rail and the tile grids all scale together. Heights in vh are divided by the zoom there. */
+.app { --app-pad: 64px; --app-max: 1280px; display: flex; min-height: 100vh; }
 .app > .rail { position: sticky; top: 0; height: 100vh; flex: none; overflow-x: hidden; transition: width var(--dur-base) var(--ease-out); }
-.app__main { flex: 1; min-width: 0; padding: 22px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
-.app__wrap { width: 100%; max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.app__main { flex: 1; min-width: 0; padding: 22px var(--app-pad) 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; }
+.app__wrap { width: 100%; max-width: var(--app-max); margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 .app__head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; }
 .app__title { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -.4px; color: var(--text-primary); }
 .app__meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-family: var(--font-ui); font-size: 11.5px; color: var(--text-muted); }
@@ -1739,9 +1746,10 @@ html.is-locked { overflow: hidden; }
 .sheet-more__theme:hover { background: var(--bg-surface); }
 .sheet-more__theme:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
 .sheet-more__session { margin: 4px 12px 0; padding-top: 10px; border-top: 0.5px solid var(--border-default); }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
+  .app { --app-pad: 24px; }
   .app > .rail { display: none; }
-  .app__main { padding: 14px 14px calc(84px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+  .app__main { padding: 14px var(--app-pad) calc(84px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
   .app__wrap { gap: 12px; }
   .app__head { align-items: flex-start; }
   .app__title { font-size: 22px; }
@@ -1755,7 +1763,8 @@ html.is-locked { overflow: hidden; }
 /* .app--phone forces the phone layout at any width, for previews and framed views; the tab bar and More sheet sit inside the frame */
 .app--phone { position: relative; }
 .app--phone > .rail { display: none; }
-.app--phone .app__main { padding: 14px 14px 84px; gap: 12px; }
+.app--phone { --app-pad: 24px; }
+.app--phone .app__main { padding: 14px var(--app-pad) 84px; gap: 12px; }
 .app--phone .app__wrap { gap: 12px; }
 .app--phone .app__head { align-items: flex-start; }
 .app--phone .app__title { font-size: 22px; }
@@ -1773,6 +1782,8 @@ html.is-locked { overflow: hidden; }
 .rail .theme-toggle:hover { background: var(--bg-primary); }
 .rail__ic-open { display: none; }
 .app.is-rail-collapsed > .rail { width: 64px; padding-left: 8px; padding-right: 8px; }
+/* 721 to 1,100 px (DS-37): the rail starts collapsed (MCUI.railToggle); opened, the side padding drops to 32 px so the content keeps its room */
+@media (min-width: 721px) and (max-width: 1100px) { .app:not(.is-rail-collapsed):not(.app--phone) { --app-pad: 32px; } }
 .is-rail-collapsed .rail__brand { flex-direction: column; gap: 10px; padding: 6px 0 14px; }
 .is-rail-collapsed .rail__name, .is-rail-collapsed .rail__session,
 .is-rail-collapsed .rail .rail__label, .is-rail-collapsed .rail .rail__count {
@@ -1824,7 +1835,7 @@ html.is-locked { overflow: hidden; }
 .split__handle:hover .split__grip, .split__handle.is-dragging .split__grip, .split__handle:focus-visible .split__grip { background: var(--color-signal); box-shadow: none; }
 .split__handle:focus-visible { outline: none; }
 .split__detail { position: relative; min-width: 0; height: 100vh; overflow: hidden; background: var(--bg-surface); }
-@media (min-width: 761px) {
+@media (min-width: 721px) {
   .split.is-closed { grid-template-columns: minmax(0, 1fr); }
   .split.is-closed > .split__handle, .split.is-closed > .split__detail { display: none; }
 }
@@ -1836,11 +1847,11 @@ html.is-locked { overflow: hidden; }
 .modal--panel .modal__body { padding: 18px 24px; }
 .modal--panel .modal__x:hover { background: var(--bg-primary); }
 .modal--panel .ptext__body, .modal--panel .mcc-tl__overall, .modal--panel .mcc-tl__lane, .modal--panel .mcc-tl__id, .modal--panel .badge:not([class*="badge--"]) { background: var(--bg-primary); }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .app--split { height: auto; overflow: visible; }
   .split { display: block; height: auto; }
-  .split__list { padding: 14px 14px calc(84px + env(safe-area-inset-bottom, 0px)); overflow: visible; }
-  .split__list > .subtabs { margin: 0 -14px; padding: 0 8px; }
+  .split__list { padding: 14px 24px calc(84px + env(safe-area-inset-bottom, 0px)); overflow: visible; }
+  .split__list > .subtabs { margin: 0 -24px; padding: 0 18px; }
   .split__handle { display: none; }
   .split__detail { display: none; position: fixed; inset: 0; z-index: 60; height: 100dvh; }
   .split__detail.is-open { display: block; }
@@ -1851,7 +1862,7 @@ html.is-locked { overflow: hidden; }
 }
 /* .split--phone forces the phone layout inside a framed preview (not for the live page) */
 .split--phone { display: block; height: 100%; position: relative; overflow: hidden; }
-.split--phone > .split__list { height: 100%; overflow-y: auto; padding: 14px; }
+.split--phone > .split__list { height: 100%; overflow-y: auto; padding: 14px 24px; }
 .split--phone > .split__handle { display: none; }
 .split--phone > .split__detail { display: none; position: absolute; inset: 0; height: 100%; z-index: 5; }
 .split--phone > .split__detail.is-open { display: block; }
@@ -1882,7 +1893,7 @@ html.is-locked { overflow: hidden; }
 .toasts { position: sticky; bottom: 0; z-index: 5; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
 .toasts:empty { display: none; }
 .toasts .toast { align-items: center; box-shadow: 0 6px 24px rgba(0, 0, 0, .12); }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .toasts { position: fixed; left: 12px; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 70; padding-top: 0; }
   .toasts .toast { min-width: 0; max-width: none; }
   html.is-locked .toasts { top: 12px; bottom: auto; }
@@ -1896,20 +1907,20 @@ html.is-locked { overflow: hidden; }
 .app__filter { display: flex; font-family: var(--font-ui); }
 .app__ctl .drange { margin-left: auto; align-items: flex-start; }
 .app__filter .segmented button, .app__ctl .drange .segmented button { font: inherit; font-size: 12px; min-height: 35px; padding-top: 0; padding-bottom: 0; }
-@media (max-width: 760px) {
+@media (max-width: 720px) {
   .app__filter, .app__ctl .drange, .app__filter .segmented, .app__ctl .drange .segmented { width: 100%; }
 }
 .app--phone .app__filter, .app--phone .app__ctl .drange, .app--phone .app__filter .segmented, .app--phone .app__ctl .drange .segmented { width: 100%; }
 
 /* ---------- Compact stat and the stat row (DS-26) ----------
    .stat--compact: padding 12 / 14, value 24 px, gap 6, one short foot line or none.
-   .stats: the row; six columns above 1100 px, three from 761 to 1100, two on a phone with a 10 px gap. */
+   .stats: the row; six columns above 1100 px, three from 721 to 1100, two on a phone with a 10 px gap. */
 .stat--compact { padding: 12px 14px; gap: 6px; min-width: 0; }
 .stat--compact .stat__value { font-size: 24px; }
 .stat--compact .stat__foot { line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-@media (min-width: 761px) and (max-width: 1100px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (min-width: 721px) and (max-width: 1100px) { .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 
 /* ---------- Compact table and the scroll wrapper (DS-27) ----------
    .dt--compact: head 10.5 px, letter-spacing .6 px, padding 8 / 10; body 12.5 px, padding 10; first and last
@@ -1934,13 +1945,13 @@ html.is-locked { overflow: hidden; }
 .budget__num--over .stat__value { color: var(--data-down); }
 .budget__meter { min-width: 0; }
 .budget__facts { grid-template-columns: minmax(110px, max-content) 1fr minmax(110px, max-content) 1fr; }
-@media (max-width: 760px) { .budget__facts { grid-template-columns: minmax(110px, max-content) 1fr; } }
+@media (max-width: 720px) { .budget__facts { grid-template-columns: minmax(110px, max-content) 1fr; } }
 
 /* ---------- Stat row: five across (DS-30) ----------
-   .stats.stats--5: five columns above 1100 px, three from 761 to 1100, two on a phone with the fifth across both. */
+   .stats.stats--5: five columns above 1100 px, three from 721 to 1100, two on a phone with the fifth across both. */
 .stats--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (min-width: 761px) and (max-width: 1100px) { .stats--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .stats--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats--5 > :nth-child(5) { grid-column: span 2; } }
+@media (min-width: 721px) and (max-width: 1100px) { .stats--5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .stats--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stats--5 > :nth-child(5) { grid-column: span 2; } }
 
 /* ---------- Line stack: one small line per series (DS-31) ----------
    For series of very different size: one line per series, each on its own scale (the page mounts each at height 110),
@@ -1956,3 +1967,121 @@ html.is-locked { overflow: hidden; }
    A neutral .badge (no tone modifier) fills from --ctl-bg: bg-surface on the page, bg-primary inside a card, so it never
    vanishes into the card. Toned badges keep their own tint. */
 .badge:not([class*="badge--"]) { background: var(--ctl-bg); }
+
+/* ---------- Ranked list: name, count, share bar, "all N" (DS-33) ----------
+   One breakdown, biggest first: the name (12.5 px, truncated), the count (display font, tabular, right) and an 8 px share bar
+   on bg-primary, filled in chart-1 to the row's share of the largest (set --share on .rlist__bar: el.style.setProperty('--share', '42%')).
+   .rlist--pct adds a fourth column for a muted percent. The page shows the first 6 rows and a text button, .rlist__more, under the
+   list ("all N", then "top 6", with aria-expanded and aria-controls); the card grows down, so the grid holding it aligns to the top.
+   .is-on: the card's own breakdown is filtered (a sage tick and a semibold name). .is-none: nothing recorded yet ("not yet available"). */
+.rlist { list-style: none; margin: 0; padding: 0; }
+.rlist__row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(60px, 34%); align-items: center; gap: 4px 12px; padding: 7px 0;
+  font-family: var(--font-ui); font-size: 12.5px; }
+.rlist__row + .rlist__row { border-top: .5px solid var(--border-default); }   /* hairlines between rows, so hidden rows leave no stray line */
+.rlist__row[hidden] { display: none; }
+.rlist--pct .rlist__row, .rlist:has(.rlist__pct) .rlist__row { grid-template-columns: minmax(0, 1fr) auto minmax(60px, 30%) 38px; }
+.rlist__name { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-primary); }
+.rlist__name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rlist__tick { width: 14px; height: 14px; flex: none; color: var(--color-signal); stroke: currentColor; fill: none; stroke-width: 2.4; }
+.rlist__row.is-on .rlist__name { font-weight: 600; }
+.rlist__n { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--text-primary); }
+.rlist__pct { font-family: var(--font-display); font-variant-numeric: tabular-nums; text-align: right; color: var(--text-muted); font-size: 11.5px; }
+.rlist__bar { position: relative; height: 8px; border-radius: 2px; background: var(--bg-primary); overflow: hidden; }
+.rlist__bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--share, 0%); background: var(--chart-1); border-radius: 2px; }
+.rlist__row.is-none .rlist__name { color: var(--text-muted); }
+.rlist__none { grid-column: 2 / -1; justify-self: end; font-size: 11px; color: var(--text-muted); font-style: italic; }
+.rlist__more { display: block; margin: 8px 0 0; padding: 4px 0; border: 0; background: none; font-family: var(--font-ui); font-size: 11.5px; color: var(--color-signal);
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.rlist__more[hidden] { display: none; }
+.rlist__more:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; border-radius: 2px; }
+
+/* ---------- Filter button and checklist (DS-34) ----------
+   .fbtn: an .iconbtn in a card head (Lucide funnel, 14 px) with a 1 px border on the control ground. .is-on (filters applied): the
+   signal tint, a filled funnel and the count (.fbtn__n), plus a visually hidden "{n} selected". MCUI.checklist(button, options)
+   opens .fpop: a 300 px popover on bg-primary under (or above) the button, with a head, an optional search, a list of .check rows
+   that scrolls past about 8, and a foot with Clear and Apply. On a phone it is a bottom sheet over .fpop-scrim. The overlay shadow
+   is the one exception to "no shadows" it shares with the toast: it floats over content with no scrim to lift it. */
+.fbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: auto; min-width: 30px; height: 28px; padding: 0 7px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--ctl-bg); }
+.fbtn .ico { width: 14px; height: 14px; }
+.fbtn.is-on { color: var(--color-signal); border-color: var(--color-signal); background: linear-gradient(var(--signal-bg), var(--signal-bg)), var(--ctl-bg); }
+.fbtn.is-on .ico { fill: currentColor; }
+.fbtn__n { font-family: var(--font-display); font-size: 11px; font-weight: 700; }
+.fbtn__n:empty { display: none; }
+.fpop-host { position: relative; }
+.fpop[hidden], .fpop__search[hidden], .fpop-scrim[hidden] { display: none !important; }
+.fpop { position: absolute; z-index: 30; width: 300px; max-width: calc(100% - 24px); display: flex; flex-direction: column; gap: 8px; padding: 12px; box-sizing: border-box;
+  background: var(--bg-primary); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 12px 32px rgba(0, 0, 0, .16); --ctl-bg: var(--bg-surface); }
+.fpop__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.fpop__title { margin: 0; font-family: var(--font-heading); font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.fpop__hint { font-family: var(--font-ui); font-size: 11px; color: var(--text-muted); }
+.fpop__search { width: 100%; box-sizing: border-box; }
+.fpop__list { list-style: none; margin: 0; padding: 0; max-height: 296px; overflow-y: auto; }
+.fpop__list li[hidden] { display: none; }
+.fpop__empty { margin: 0; font-family: var(--font-ui); font-size: 12px; color: var(--text-muted); }
+.fpop__empty[hidden] { display: none; }
+.fpop__foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; border-top: .5px solid var(--border-default); }
+.fpop-scrim { display: none; }
+@media (max-width: 720px) {
+  .fpop { position: fixed; top: auto !important; left: 0 !important; right: 0 !important; bottom: 0; width: auto; max-width: none; z-index: 61;
+    padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
+  .fpop__list { max-height: 46vh; }
+  .fpop-scrim { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(20, 18, 15, .38); }
+}
+
+/* ---------- Checkbox (DS-34) ----------
+   The system's checkbox: <label class="check"><input type="checkbox"><span class="check__box">(check icon)</span>
+   <span class="check__name">…</span><span class="check__n">…</span></label>. 14 px box on the control ground; checked takes the
+   signal fill and a white tick, and the name turns text-primary semibold. .check__n (a count) is optional. */
+.check { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 4px; border-radius: var(--radius-sm);
+  font-family: var(--font-ui); font-size: 12.5px; color: var(--text-secondary); cursor: pointer; }
+.check:hover { background: var(--bg-surface); color: var(--text-primary); }
+.check input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.check__box { width: 14px; height: 14px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--ctl-bg); display: grid; place-items: center; }
+.check__box .ico { width: 11px; height: 11px; stroke: #fff; fill: none; stroke-width: 3; visibility: hidden; }
+.check input:checked + .check__box { background: var(--color-signal); border-color: var(--color-signal); }
+.check input:checked + .check__box .ico { visibility: visible; }
+.check input:checked ~ .check__name { color: var(--text-primary); font-weight: 600; }
+.check input:focus-visible + .check__box { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+.check input:disabled ~ * { opacity: .5; }
+.check__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check__n { font-family: var(--font-display); font-variant-numeric: tabular-nums; color: var(--text-muted); }
+
+/* ---------- Filter pills and a summary line (DS-35) ----------
+   A row under the page title, shown only while filters are applied. .fpills__group per breakdown: a label (.fpills__dim) then one
+   .fpills__pill per value (the whole pill is the button; its aria-label says what removing does) with a 13 px x (.fpills__x);
+   then a ghost .fpills__clear. Under the row, .fpills__sum: the page's sentence, values in <b>. Any of within a group, all of
+   across groups. Removing the last pill hides the row; the page puts focus back on its title. Not the facet bar, which stays for toggles. */
+.fpills { display: flex; flex-direction: column; gap: 6px; }
+.fpills[hidden] { display: none; }
+.fpills__row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.fpills__group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.fpills__dim { font-family: var(--font-ui); font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
+.fpills__pill { display: inline-flex; align-items: center; gap: 6px; max-width: 280px; padding: 4px 6px 4px 10px; border: 1px solid var(--color-signal); border-radius: var(--radius-sm);
+  background: var(--signal-bg); color: var(--color-signal); font-family: var(--font-ui); font-size: 12px; font-weight: 600; cursor: pointer; }
+.fpills__pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpills__x { width: 13px; height: 13px; flex: none; stroke: currentColor; fill: none; stroke-width: 2.4; }
+.fpills__pill:hover { background: var(--color-signal); color: var(--bg-primary); }
+.fpills__pill:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+.fpills__clear { padding: 4px 8px; min-height: 0; font-size: 12px; }
+.fpills__sum { margin: 0; max-width: none; font-family: var(--font-ui); font-size: 12.5px; line-height: 18px; color: var(--text-secondary); }
+.fpills__sum b { color: var(--text-primary); font-weight: 600; }
+
+/* ---------- Compact segmented control in a card head (DS-36) ----------
+   .segmented.segmented--sm in .ccard__meta switches what the card shows: 11.5 px UI font, 4 / 11 px padding, so it fits the
+   head without raising it; on a phone it wraps under the title with the rest of the meta. */
+.segmented--sm button { font: inherit; font-size: 11.5px; padding: 4px 11px; }
+/* .fpop--sheet forces the phone sheet inside a framed preview (cards only; the live page uses the media query) */
+.fpop.fpop--sheet { position: absolute; top: auto !important; left: 0 !important; right: 0 !important; bottom: 0; width: auto; max-width: none; padding: 16px 16px 18px; border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
+.fpop--sheet .fpop__list { max-height: 220px; }
+.fpop-scrim.fpop-scrim--frame { display: block; position: absolute; inset: 0; z-index: 1; background: rgba(20, 18, 15, .38); }
+
+/* ---------- Wide step (DS-37): from 1,600 px the dashboard is drawn 1.25 times larger ----------
+   CSS zoom keeps every proportion: 1,280 px of content and 64 px of padding render as 1,600 and 80. MCCharts and MCUI divide
+   the zoom out of pointer and placement maths. vh inside the zoom is multiplied too, so heights use 100vh / 1.25 = 80vh. */
+@media (min-width: 1600px) {
+  .app, body:has(> .app) > :not(.app):not(script) { zoom: 1.25; }
+  .app { min-height: 80vh; }
+  .app > .rail, .app--split, .split, .split__detail { height: 80vh; }
+  .app .modal--lg, body:has(> .app) .modal--lg { width: min(720px, calc(80vw - 48px)); min-width: min(640px, calc(80vw - 48px)); max-height: min(68.8vh, 900px); }
+}

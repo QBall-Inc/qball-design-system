@@ -1,10 +1,10 @@
-/* MCCharts 1.5.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
+/* MCCharts 1.6.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
    page passes (the ChartKit README lists the keys).
    API: MCCharts.configure({ labels, timeZone, tzLabel, zones, locale })   once per page; spec.labels overrides per chart
-        MCCharts.mount(el, spec) -> { el, update(data), setTable(on), destroy(), openStep(i) }
+        MCCharts.mount(el, spec) -> { el, update(data), setTable(on), destroy(), openStep(i), openAll(on) }
         MCCharts.fmt.*  number, time and unit formatting
         MCCharts.chip(state, text), MCCharts.tz(zone), MCCharts.stateWord(state) */
 (function (root) {
@@ -311,7 +311,7 @@
   };
 
   /* new data is another answer: an open timeline step closes (a redraw at the same data keeps it) */
-  Chart.prototype.update = function (data) { this.spec.data = data; this.openStep = -1; this.dirty = true; this.render(); };
+  Chart.prototype.update = function (data) { this.spec.data = data; this.openSet = []; this.dirty = true; this.render(); };
   Chart.prototype.destroy = function () {
     if (this.ro) this.ro.disconnect();
     if (this.raf) { (root.cancelAnimationFrame || clearTimeout)(this.raf); this.raf = 0; }
@@ -367,7 +367,8 @@
       cross = svg('line', { 'class': 'mcc-cross', y1: this.crossY[0], y2: this.crossY[1], x1: -10, x2: -10 }, sv);
       cross.style.visibility = 'hidden';
     }
-    function local(ev) { var r = sv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+    /* pointer position in the chart's own CSS pixels; divides out any CSS zoom on the page (the wide step zooms .app) */
+    function local(ev) { var r = sv.getBoundingClientRect(), k = (sv.clientWidth && r.width) ? r.width / sv.clientWidth : 1; return [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k]; }
     function show(p) {
       if (!p) { hide(); return; }
       clear(tip);
@@ -1043,13 +1044,15 @@
   }
 
   /* ---------- Step timeline (an answer's trace) ----------
-     spec.expandable (DS-20): each step row is a button that opens the step's detail in place
-     (one at a time); clicking a segment in the top strip opens the same row; time not covered by a step gets
-     its own row. Step fields used by the detail: facts [[label, value, isNumber]], sources [...],
+     spec.expandable (DS-20): each step row is a button that opens the step's detail in place; clicking a
+     segment in the top strip opens the same row; time not covered by a step gets its own row. By default one step is
+     open at a time (opening a step closes the one before). An "Expand all" / "Collapse all" button above the rows
+     (labels timeline.expandAll, timeline.collapseAll) opens or closes every step (DS-38); while more than one is open,
+     each row toggles on its own, so two can be read side by side. API: openStep(i), openAll(on). Step fields used by the detail: facts [[label, value, isNumber]], sources [...],
      sourcesLabel, raw [{ label, text, note? } | { label, state: 'pending' | 'expired', note? }]. All text via textContent. */
   function renderTimeline(c, W) {
     var s = c.spec, d = s.data, total = d.total, f = fmt.duration, ex = !!s.expandable;
-    if (c.openStep === undefined) c.openStep = -1;
+    if (!c.openSet) c.openSet = [];
     var wrap = el('div', 'mcc-tl' + (ex ? ' mcc-tl--ex' : ''), null, c.plot);
     var pctOf = function (ms) { return (ms / total * 100).toFixed(3) + '%'; };
     /* overall strip: every step in its colour, the time between steps hatched */
@@ -1069,6 +1072,13 @@
     /* axis */
     var ax = el('div', 'mcc-tl__axis', null, wrap), step = total > 8000 ? 2000 : 1000;
     for (var t = 0; t <= total + 1; t += step) { var tk = el('span', 'mcc-tl__tick', (t / 1000) + 's', ax); tk.style.setProperty('left', pctOf(t)); }
+    /* Expand all / Collapse all (DS-38): one button that opens or closes every step */
+    var allBtn = null;
+    if (ex && d.steps.length > 1) {
+      var bar = el('div', 'mcc-tl__allbar', null, wrap);
+      allBtn = el('button', 'mcc-tl__all', null, bar); allBtn.type = 'button';
+      allBtn.addEventListener('click', function () { c.openSet = c.openSet.length === d.steps.length ? [] : d.steps.map(function (x, k) { return k; }); apply(); });
+    }
     /* one row per step (and, when expandable, one per stretch of time no step covers) */
     var list = el('ol', 'mcc-tl__rows', null, wrap);
     function gapRow(g) {
@@ -1115,20 +1125,27 @@
       }
     });
     if (ex) gapList.forEach(function (g) { if (g.before === d.steps.length) gapRow(g); });
+    function isOpen(i) { return c.openSet.indexOf(i) >= 0; }
     function apply() {
-      var o = c.openStep;
-      wrap.classList.toggle('has-open', o >= 0);
+      var n = c.openSet.length, every = n === d.steps.length;
+      wrap.classList.toggle('has-open', n > 0);
       rows.forEach(function (r, i) {
-        var on = i === o;
+        var on = isOpen(i);
         r.body.hidden = !on; r.li.classList.toggle('is-open', on);
         r.head.setAttribute('aria-expanded', on ? 'true' : 'false');
       });
-      segs.forEach(function (sg, i) { sg.classList.toggle('is-on', i === o); });
+      segs.forEach(function (sg, i) { sg.classList.toggle('is-on', isOpen(i)); });
+      if (allBtn) {
+        allBtn.textContent = c.t(every ? 'timeline.collapseAll' : 'timeline.expandAll');
+        allBtn.setAttribute('aria-expanded', every ? 'true' : 'false');
+        allBtn.setAttribute('aria-controls', rows.map(function (r) { return r.body.id; }).join(' '));
+      }
     }
     function toggle(i, fromStrip) {
-      c.openStep = c.openStep === i ? -1 : i;
+      if (isOpen(i)) c.openSet = c.openSet.filter(function (k) { return k !== i; });
+      else c.openSet = c.openSet.length > 1 ? c.openSet.concat([i]) : [i];   /* one at a time, unless several are already open */
       apply();
-      if (fromStrip && c.openStep === i && rows[i]) {
+      if (fromStrip && isOpen(i) && rows[i]) {
         rows[i].head.focus({ preventScroll: true });
         if (rows[i].li.scrollIntoView) rows[i].li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
@@ -1199,8 +1216,10 @@
     mount: function (host, spec) {
       var ch = new Chart(host, spec);
       return { el: host, update: function (d) { ch.update(d); }, destroy: function () { ch.destroy(); }, setTable: function (on) { if (ch.toggle) ch.setTable(on); },
-        /* timeline with expandable: open step i (-1 closes) (DS-20) */
-        openStep: function (i) { ch.openStep = i; ch.dirty = true; ch.render(); } };
+        /* timeline with expandable: open step i alone (-1 closes all) (DS-20); open or close every step (DS-38) */
+        openStep: function (i) { ch.openSet = i >= 0 ? [i] : []; ch.dirty = true; ch.render(); },
+        openAll: function (on) { var n = ch.spec.data && ch.spec.data.steps ? ch.spec.data.steps.length : 0, a = [];
+          if (on) for (var k = 0; k < n; k++) a.push(k); ch.openSet = a; ch.dirty = true; ch.render(); } };
     },
     fmt: fmt,
     chip: chip,
@@ -1208,6 +1227,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.5.0'
+    version: '1.6.0'
   };
 })(window);

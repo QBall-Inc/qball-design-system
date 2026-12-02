@@ -60,6 +60,12 @@ const PROBES = [
   "DS-30 five across: 5, 3 or 2 columns, the fifth across both on a phone",
   "DS-31 line stack: 14 px apart, key row parts, 110 px lines",
   "DS-32 a plain badge takes the opposite step; a toned one keeps its tint",
+  "DS-33 ranked list: share bar, hidden rows, ticked and empty rows, percent column",
+  "DS-34 filter checklist: opens, searches, applies, closes, placed by room",
+  "DS-35 filter pills: signal pill, 280 px cap, group label, summary values",
+  "DS-36 the small switch: 11.5 px, 4 / 11 px padding",
+  "DS-37 page widths: content cap, side padding and the wide step's scale",
+  "DS-38 timeline: expand all, collapse all, several open at once",
   "DS-21 a listed zone gets its own tag and hours",
   "DS-21 the kit writes no words of its own",
 ];
@@ -83,7 +89,8 @@ async function open(page, theme) {
 }
 
 for (const theme of ["light", "dark"]) {
-  for (const width of [1280, 390]) {
+  // 390 phone, 740 the narrow end of the normal step (just above the 720 px phone line), 1280 laptop, 1700 wide (DS-37)
+  for (const width of [1280, 390, 740, 1700]) {
     test(`kit smoke: ${theme}, ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const log = await open(page, theme);
@@ -106,8 +113,13 @@ for (const theme of ["light", "dark"]) {
       // M2 layout probes that depend on the viewport (DS-09 rail, DS-12 phone layout)
       const rail = page.locator("#rail");
       const tabbar = page.locator("#tabbar");
-      if (width > 760) {
-        expect((await rail.boundingBox())?.width, "DS-09 rail is 244 px").toBe(244);
+      if (width > 720) {
+        // DS-37: collapsed by default from 721 to 1,100 px; 244 px above; drawn 1.25 times larger from 1,600 px
+        const wantRail = width <= 1100 ? 64 : width >= 1600 ? 305 : 244;
+        expect((await rail.boundingBox())?.width, "DS-09 / DS-37 rail width").toBeCloseTo(
+          wantRail,
+          0,
+        );
         await expect(tabbar, "DS-12 no tab bar on a laptop").toBeHidden();
       } else {
         await expect(rail, "DS-12 the rail hides on a phone").toBeHidden();
