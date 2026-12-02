@@ -64,8 +64,14 @@ const PROBES = [
   "DS-34 filter checklist: opens, searches, applies, closes, placed by room",
   "DS-35 filter pills: signal pill, 280 px cap, group label, summary values",
   "DS-36 the small switch: 11.5 px, 4 / 11 px padding",
-  "DS-37 page widths: content cap, side padding and the wide step's scale",
-  "DS-38 timeline: expand all, collapse all, several open at once",
+  "DS-37 two scales: axis titles, an upside-down scale, a dotted line and its key",
+  "DS-38 figure tiles: four across by their own width, pressed bar and check, unpressed value",
+  "DS-39 chart colour 7 (teal) is defined and drawn",
+  "DS-40 share strip: parts sized by share, 1 px borders, warn and dashed tones",
+  "DS-41 row chevron and change list: columns by width, row parts, all N at the right edge",
+  "DS-42 the side panel fills its pane at every step; a plain large modal stays 720 px wide",
+  "DS-42 page widths: content cap, side padding and the wide step's scale",
+  "DS-43 timeline: expand all, collapse all, several open at once",
   "DS-21 a listed zone gets its own tag and hours",
   "DS-21 the kit writes no words of its own",
 ];
@@ -89,7 +95,7 @@ async function open(page, theme) {
 }
 
 for (const theme of ["light", "dark"]) {
-  // 390 phone, 740 the narrow end of the normal step (just above the 720 px phone line), 1280 laptop, 1700 wide (DS-37)
+  // 390 phone, 740 the narrow end of the normal step (just above the 720 px phone line), 1280 laptop, 1700 wide (DS-42)
   for (const width of [1280, 390, 740, 1700]) {
     test(`kit smoke: ${theme}, ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
@@ -114,9 +120,9 @@ for (const theme of ["light", "dark"]) {
       const rail = page.locator("#rail");
       const tabbar = page.locator("#tabbar");
       if (width > 720) {
-        // DS-37: collapsed by default from 721 to 1,100 px; 244 px above; drawn 1.25 times larger from 1,600 px
+        // DS-42: collapsed by default from 721 to 1,100 px; 244 px above; drawn 1.25 times larger from 1,600 px
         const wantRail = width <= 1100 ? 64 : width >= 1600 ? 305 : 244;
-        expect((await rail.boundingBox())?.width, "DS-09 / DS-37 rail width").toBeCloseTo(
+        expect((await rail.boundingBox())?.width, "DS-09 / DS-42 rail width").toBeCloseTo(
           wantRail,
           0,
         );

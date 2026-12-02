@@ -1038,8 +1038,223 @@
     return got === "11.5px 4px 11px" ? true : got;
   });
 
-  // ---- DS-37 page widths (three steps) and DS-38 expand all / collapse all
-  probe("DS-37 page widths: content cap, side padding and the wide step's scale", function () {
+  // ---- Batch 6 (Search): DS-37 two scales, DS-38 figure tiles, DS-39 teal, DS-40 share strip, DS-41 chevron + change list
+  probe(
+    "DS-37 two scales: axis titles, an upside-down scale, a dotted line and its key",
+    function () {
+      var el = host("chart-scales");
+      C.mount(el, {
+        type: "line",
+        title: "D:search",
+        daily: true,
+        series: [
+          { key: "g", label: "D:clicks", color: "c1", scale: "left" },
+          { key: "b", label: "D:bing", color: "c1", scale: "left", dotted: true },
+          { key: "p", label: "D:position", color: "c7", scale: "right" },
+        ],
+        scales: {
+          left: { title: "D:clk" },
+          right: { title: "D:pos", invert: true, format: "ratio" },
+        },
+        lineKey: { solid: "D:solid", dotted: "D:dotted" },
+        data: days(10, function (d, i) {
+          return { t: d, v: { g: 20 + i, b: 5 + (i % 3), p: 3 + (i % 7) } }; // worst position 9 -> bottom 11
+        }),
+      });
+      var fails = [];
+      function want(ok, what) {
+        if (!ok) fails.push(what);
+      }
+      var titles = $$(".mcc-axtitle", el);
+      var left = titles.filter(function (t) {
+        return t.getAttribute("data-side") === "left";
+      })[0];
+      var right = titles.filter(function (t) {
+        return t.getAttribute("data-side") === "right";
+      })[0];
+      want(titles.length === 2 && left && right, "two axis titles, got " + titles.length);
+      if (left && right) {
+        want(left.textContent === "[[axis.titleLeft]] D:clk", "left title " + left.textContent);
+        want(right.textContent === "[[axis.titleRight]] D:pos", "right title " + right.textContent);
+        want(right.classList.contains("mcc-c7"), "right title in its line's colour class");
+      }
+      // the right-hand ticks: plain whole numbers anchored at the start (day labels read MM-DD)
+      var ticks = $$("text.mcc-axis", el).filter(function (t) {
+        return t.getAttribute("text-anchor") === "start" && /^\d+$/.test(t.textContent);
+      });
+      var byText = {};
+      ticks.forEach(function (t) {
+        byText[t.textContent] = +t.getAttribute("y");
+      });
+      var keys = Object.keys(byText).sort();
+      want(keys.join(",") === "1,11,6", "right ticks " + keys.join(","));
+      want(byText["1"] < byText["11"], "1 at the top, 11 at the bottom");
+      want($$("path.mcc-line--dots", el).length === 1, "one dotted line");
+      want($$("path.mcc-area", el).length === 2, "no shade under the dotted line");
+      want(
+        $$(".mcc-key--solidline", el).length === 1 && $$(".mcc-key--dotline", el).length === 1,
+        "line-style key",
+      );
+      var said =
+        ($("svg[role=img]", el) || { getAttribute: function () {} }).getAttribute("aria-label") ||
+        "";
+      want(said.indexOf("[[summary.twoScales]]") >= 0, "summary names both scales");
+      want(said.indexOf("[[summary.linesAvg]]") >= 0, "an upside-down scale is said as an average");
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+  probe(
+    "DS-38 figure tiles: four across by their own width, pressed bar and check, unpressed value",
+    function () {
+      var row = $("#stats4");
+      var tiles = $$(".stat", row);
+      var top = tiles[0].offsetTop;
+      var across = tiles.filter(function (t) {
+        return t.offsetTop === top;
+      }).length;
+      var wantAcross = row.offsetWidth >= 640 ? 4 : 2; // the row's own width, not the window's
+      var on = $("#st4-on");
+      var bar = css(on, "box-shadow");
+      var c1 = resolved("color", "var(--chart-1)");
+      var check = css($("#st4-check"), "background-color");
+      var c1bg = resolved("background-color", "var(--chart-1)");
+      var offValue = css($("#st4-off-v"), "color");
+      var secondary = resolved("color", "var(--text-secondary)");
+      return across === wantAcross &&
+        bar.indexOf(c1) === 0 &&
+        / 0px 3px 0px 0px inset$/.test(bar) &&
+        check === c1bg &&
+        offValue === secondary
+        ? true
+        : "across " +
+            across +
+            " want " +
+            wantAcross +
+            " (row " +
+            row.offsetWidth +
+            " px), bar " +
+            bar +
+            ", check " +
+            check +
+            " want " +
+            c1bg +
+            ", unpressed value " +
+            offValue +
+            " want " +
+            secondary;
+    },
+  );
+  probe("DS-39 chart colour 7 (teal) is defined and drawn", function () {
+    var raw = getComputedStyle(document.documentElement).getPropertyValue("--chart-7").trim();
+    var el = host("chart-c7");
+    var s = document.createElement("span");
+    s.className = "mcc-c7";
+    el.appendChild(s);
+    var got = css(s, "color");
+    var want = resolved("color", "var(--chart-7)");
+    var text = css(el, "color");
+    var tile = css($("#st4-teal"), "box-shadow");
+    return raw !== "" && got === want && got !== text && tile.indexOf(want) === 0
+      ? true
+      : "--chart-7 '" +
+          raw +
+          "', .mcc-c7 " +
+          got +
+          " want " +
+          want +
+          " (text " +
+          text +
+          "), teal tile " +
+          tile;
+  });
+  probe(
+    "DS-40 share strip: parts sized by share, 1 px borders, warn and dashed tones",
+    function () {
+      $("#ss-a").style.setProperty("--share", "13");
+      $("#ss-b").style.setProperty("--share", "5");
+      $("#ss-c").style.setProperty("--share", "6");
+      var a = $("#ss-a").offsetWidth;
+      var b = $("#ss-b").offsetWidth;
+      var c = $("#ss-c").offsetWidth;
+      var zoom = parseFloat(css($("#app"), "zoom") || "1"); // at the wide step a 1 px border reads 0.8 px under zoom 1.25
+      var got = {
+        order: a > b && a >= c && c >= b, // narrow: the small parts stop at their 5.5 em floor, so they may tie
+        border:
+          Math.round(parseFloat(css($("#ss-a"), "border-top-width")) * zoom * 100) / 100 + "px",
+        warn: css($("#ss-b"), "border-top-color") === resolved("color", "var(--data-warn)"),
+        dashed: css($("#ss-c"), "border-top-style"),
+        count: css($("#ss-n"), "font-family") === resolved("font-family", "var(--font-display)"),
+      };
+      return got.order && got.border === "1px" && got.warn && got.dashed === "dashed" && got.count
+        ? true
+        : JSON.stringify(got) + " widths " + [a, b, c].join("/");
+    },
+  );
+  probe(
+    "DS-41 row chevron and change list: columns by width, row parts, all N at the right edge",
+    function () {
+      var fails = [];
+      function want(ok, what) {
+        if (!ok) fails.push(what);
+      }
+      var cell = $("#dtgo-cell");
+      want(
+        css(cell, "padding-left") === "4px",
+        "chevron cell padding " + css(cell, "padding-left"),
+      );
+      want(
+        css($(".ico", cell), "stroke") === resolved("color", "var(--text-muted)"),
+        "muted chevron",
+      );
+      want(css($("#dtgo-row"), "cursor") === "pointer", "the row is the target");
+      var list = $("#clist");
+      var cols = css(list, "grid-template-columns").split(" ").filter(Boolean).length;
+      var wantCols = list.offsetWidth >= 720 ? 2 : 1; // two columns of at least 344 px with 32 px between
+      want(
+        cols === wantCols,
+        "columns " + cols + " want " + wantCols + " (list " + list.offsetWidth + " px)",
+      );
+      var narrow = window.innerWidth <= 460;
+      var tracks = css($("#cl-row"), "grid-template-columns").split(" ").filter(Boolean).length;
+      want(tracks === (narrow ? 3 : 4), "row tracks " + tracks);
+      want(
+        css($("#cl-was"), "display") === (narrow ? "none" : "block"),
+        "before -> after shown above 460 px only",
+      );
+      want(css($("#cl-d"), "font-size") === "18px", "change 18 px");
+      var more = $("#cl-more").getBoundingClientRect();
+      var col = $("#cl-up").getBoundingClientRect();
+      want(
+        Math.abs(more.right - col.right) < 1.5 && more.width < col.width / 2,
+        "all N at the right edge",
+      );
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+  probe(
+    "DS-42 the side panel fills its pane at every step; a plain large modal stays 720 px wide",
+    function () {
+      if (phone) return true; // a phone shows the panel as a full-screen sheet, opened from a row
+      var p = $("#panel");
+      var pane = $("#split-detail");
+      var fails = [];
+      if (css(p, "max-height") !== "none") fails.push("panel max-height " + css(p, "max-height"));
+      if (css(p, "min-width") !== "0px") fails.push("panel min-width " + css(p, "min-width"));
+      if (Math.abs(p.offsetWidth - pane.clientWidth) > 1)
+        fails.push("panel " + p.offsetWidth + " px in a " + pane.clientWidth + " px pane");
+      if (window.innerWidth >= 1600) {
+        var wrap = $("#lgwrap");
+        wrap.hidden = false;
+        var plain = $("#lgplain").offsetWidth;
+        wrap.hidden = true;
+        if (plain !== 720) fails.push("plain large modal " + plain + " px");
+      }
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+
+  // ---- DS-42 page widths (three steps) and DS-43 expand all / collapse all
+  probe("DS-42 page widths: content cap, side padding and the wide step's scale", function () {
     var w = window.innerWidth;
     var app = $("#app");
     var main = $(".app__main", app);
@@ -1072,7 +1287,7 @@
           " want " +
           wantMid;
   });
-  probe("DS-38 timeline: expand all, collapse all, several open at once", function () {
+  probe("DS-43 timeline: expand all, collapse all, several open at once", function () {
     var el = host("chart-timeline-all");
     var ch = C.mount(el, {
       type: "timeline",

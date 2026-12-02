@@ -1257,7 +1257,7 @@ html[data-theme="dark"] .theme-toggle .ic-moon { display: inline; }
 .qclaim__lvl{font-size:10px;color:var(--text-muted);font-family:var(--font-display)}
 
 /* ==========================================================================
-   Charts (MCCharts 1.6.0): chart frame, axes, series colours, the data-state language,
+   Charts (MCCharts 1.7.1): chart frame, axes, series colours, the data-state language,
    legend keys, tooltip, tables, the meter with an alert tick, the step timeline,
    the freshness chip and the time-zone tag. Colours come from the chart-* tokens.
    Drawn by components/lib/mc-charts.js; see the ChartKit card.
@@ -1290,6 +1290,7 @@ html[data-theme="dark"] .theme-toggle .ic-moon { display: inline; }
 /* ---------- Series colours: shapes paint with currentColor ---------- */
 .mcc-c1 { color: var(--chart-1); } .mcc-c2 { color: var(--chart-2); } .mcc-c3 { color: var(--chart-3); }
 .mcc-c4 { color: var(--chart-4); } .mcc-c5 { color: var(--chart-5); } .mcc-c6 { color: var(--chart-6); }
+.mcc-c7 { color: var(--chart-7); }   /* teal (DS-39): green's partner, as violet is blue's */
 .mcc-other { color: var(--chart-other); }
 .mcc-up { color: var(--data-up); } .mcc-down { color: var(--data-down); } .mcc-warn { color: var(--data-warn); }
 .mcc-info { color: var(--data-info); } .mcc-flat { color: var(--data-flat); }
@@ -1439,6 +1440,22 @@ html[data-theme="dark"] .theme-toggle .ic-moon { display: inline; }
 .mcc-c6 .mcc-dot { fill: var(--chart-6-edge); }
 .mcc-sw.mcc-c6, .mcc-tl__seg.mcc-c6, .mcc-tl__bar.mcc-c6 { box-shadow: inset 0 0 0 1px var(--chart-6-edge); }
 .mcc-meter .meter__val { white-space: nowrap; }
+/* Two scales (DS-37): the title above each axis names its line, in the line's colour. On light grounds blue, plum, clay,
+   green (its edge) and teal are mixed 66% with black so 11.5 px text reads; violet and umber are dark enough as they are;
+   the dark and graph-canvas themes take every colour as is. */
+:root, [data-theme="light"] { --mcc-axmix: 66%; }
+[data-theme="dark"], [data-theme="graphcanvas"] { --mcc-axmix: 100%; }
+.mcc-axtitle { font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; fill: color-mix(in oklab, currentColor var(--mcc-axmix), #000); }
+.mcc-axtitle.mcc-c6 { color: var(--chart-6-edge); }
+.mcc-axtitle.mcc-c2, .mcc-axtitle.mcc-c5 { fill: currentColor; }
+/* a second source of the same measure: round dots in the measure's colour, no shade (dashes stay for preliminary days) */
+.mcc-line--dots { stroke-dasharray: 0 4.5; stroke-width: 2.6; stroke-linecap: round; }
+.mcc-sw.mcc-sw--dots { width: 14px; height: 0; background: none; border-top: 3px dotted currentColor; border-radius: 0; box-shadow: none; }
+.mcc-sw.mcc-sw--dots.mcc-c6 { border-top-color: var(--chart-6-edge); }
+/* the line-style key ("— Google  ··· Bing"): styles only, in text-secondary */
+.mcc-key--solidline, .mcc-key--dotline { color: var(--text-secondary); }
+.mcc-key--solidline .mcc-sw { width: 14px; height: 0; background: none; border-top: 2px solid currentColor; border-radius: 0; }
+.mcc-key--dotline .mcc-sw { width: 14px; height: 0; background: none; border-top: 3px dotted currentColor; border-radius: 0; }
 
 
 /* ==========================================================================
@@ -1726,7 +1743,7 @@ html.is-locked { overflow: hidden; }
 .dt--fixed th, .dt--fixed td { white-space: nowrap; }
 
 /* ---------- AppShell (DS-12): rail on a laptop, bottom tab bar and More sheet on a phone ----------
-   Page widths, the three steps of the website (DS-37): hand-held up to 720 px (24 px side padding); normal 721 to 1,599 px
+   Page widths, the three steps of the website (DS-42): hand-held up to 720 px (24 px side padding); normal 721 to 1,599 px
    (content up to 1,280 px, 64 px side padding); wide from 1,600 px, where the whole dashboard is drawn 1.25 times larger
    (CSS zoom on .app and on any overlay beside it in body): content up to 1,600 px, 80 px side padding, and type, spacing,
    controls, chart heights, the rail and the tile grids all scale together. Heights in vh are divided by the zoom there. */
@@ -1782,7 +1799,7 @@ html.is-locked { overflow: hidden; }
 .rail .theme-toggle:hover { background: var(--bg-primary); }
 .rail__ic-open { display: none; }
 .app.is-rail-collapsed > .rail { width: 64px; padding-left: 8px; padding-right: 8px; }
-/* 721 to 1,100 px (DS-37): the rail starts collapsed (MCUI.railToggle); opened, the side padding drops to 32 px so the content keeps its room */
+/* 721 to 1,100 px (DS-42): the rail starts collapsed (MCUI.railToggle); opened, the side padding drops to 32 px so the content keeps its room */
 @media (min-width: 721px) and (max-width: 1100px) { .app:not(.is-rail-collapsed):not(.app--phone) { --app-pad: 32px; } }
 .is-rail-collapsed .rail__brand { flex-direction: column; gap: 10px; padding: 6px 0 14px; }
 .is-rail-collapsed .rail__name, .is-rail-collapsed .rail__session,
@@ -2076,12 +2093,104 @@ html.is-locked { overflow: hidden; }
 .fpop--sheet .fpop__list { max-height: 220px; }
 .fpop-scrim.fpop-scrim--frame { display: block; position: absolute; inset: 0; z-index: 1; background: rgba(20, 18, 15, .38); }
 
-/* ---------- Wide step (DS-37): from 1,600 px the dashboard is drawn 1.25 times larger ----------
+/* ---------- Figure tiles that pick the lines (DS-38) ----------
+   A compact stat (DS-26) that is also a button with aria-pressed: <button class="stat stat--compact stat--toggle stat--c1"
+   type="button" aria-pressed="true"><span class="stat__label"><span class="stat__check">(check icon)</span>Clicks</span>
+   <span class="stat__row"><span class="stat__value">…</span></span><span class="stat__foot">…</span></button>.
+   A 13 px box before the label; pressed, the box fills and a 3 px bar in the measure's chart colour runs along the top (an inset
+   shadow, so the tile doesn't move); not pressed, the value turns text-secondary. .stat--c1 … .stat--c7 pick the colour (c6 draws in
+   its edge). The row, .stats--4: four across, two by two below 640 px of its own width (no container query needed).
+   The page's rule: at most two pressed, a third releases the oldest, the last one can't be released: add .is-nudge for a 0.3 s
+   shake (none with reduced motion). */
+.stats.stats--4 { display: flex; flex-wrap: wrap; gap: 10px; }
+.ccard > .stats--4 { margin: 0 0 14px; }
+.stats--4 > * { flex: 1 1 max(calc(25% - 7.5px), min(calc(50% - 5px), calc((640px - 100%) * 999))); min-width: 0; box-sizing: border-box; }
+.stat--toggle { position: relative; text-align: left; cursor: pointer; font: inherit; color: inherit; overflow: hidden; }
+.stat--toggle:hover { border-color: var(--border-strong); }
+.stat--toggle:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+.stat--toggle .stat__label { display: flex; align-items: center; gap: 7px; }
+.stat__check { display: inline-grid; place-items: center; width: 13px; height: 13px; flex: none; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 3px; background: var(--bg-primary); }
+.stat__check .ico { width: 10px; height: 10px; fill: none; stroke: var(--bg-primary); stroke-width: 3.2; visibility: hidden; }
+.stat--c1 { --stat-c: var(--chart-1); } .stat--c2 { --stat-c: var(--chart-2); } .stat--c3 { --stat-c: var(--chart-3); } .stat--c4 { --stat-c: var(--chart-4); }
+.stat--c5 { --stat-c: var(--chart-5); } .stat--c6 { --stat-c: var(--chart-6-edge); } .stat--c7 { --stat-c: var(--chart-7); }
+.stat--toggle[aria-pressed="true"] { box-shadow: inset 0 3px 0 var(--stat-c, var(--color-signal)); }
+.stat--toggle[aria-pressed="true"] .stat__check { background: var(--stat-c, var(--color-signal)); border-color: var(--stat-c, var(--color-signal)); }
+.stat--toggle[aria-pressed="true"] .stat__check .ico { visibility: visible; }
+.stat--toggle[aria-pressed="false"] .stat__value { color: var(--text-secondary); }
+.stat--toggle.is-nudge { animation: stat-nudge .3s var(--ease-out); }
+@keyframes stat-nudge { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .stat--toggle.is-nudge { animation: none; } }
+@media (max-width: 720px) { .stat--toggle.stat--compact .stat__value { font-size: 21px; } }
+
+/* ---------- Share strip: a few labelled parts (DS-40) ----------
+   <div class="sharestrip"><span class="sharestrip__part"><b class="sharestrip__n">13</b> indexed</span>…</div>: up to four parts in
+   one line, each sized to its share (set --share on the part to its count: el.style.setProperty('--share', 13)), each with its count
+   in the display font and a word in the UI font at 11.5 px, 4 px apart. Tones: neutral, --warn (data-warn border and ground) and
+   --dashed ("needs a site fix, not a page fix"). A part truncates its word down to about 5.5 em, then the strip wraps. The borders are
+   1 px, not a .5 px hairline, so the dashed part reads as dashes. */
+.sharestrip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; font-family: var(--font-ui); font-size: 11.5px; color: var(--text-secondary); }
+.sharestrip__part { flex: var(--share, 1) 1 0; min-width: 5.5em; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sharestrip__n { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.sharestrip__part--warn { border-color: var(--data-warn); background: var(--data-warn-bg); }
+.sharestrip__part--dashed { border-style: dashed; }
+
+/* ---------- Row opener: a chevron, and the whole row as the target (DS-41, with DS-13) ----------
+   A last cell <td class="dt__go"><svg class="ico" aria-hidden="true">(chevron)</svg></td>, 14 px wide, its header cell
+   <th class="dt__go" scope="col"><span class="vh">open</span></th>. The page makes a click anywhere on the row click the row's
+   .dt__open (which stays the one button, for keys and screen readers). Hover: the name turns signal and underlined, the chevron signal. */
+.dt th.dt__go, .dt td.dt__go { width: 14px; padding-left: 4px; padding-right: 0; text-align: right; }
+.dt td.dt__go .ico { width: 14px; height: 14px; vertical-align: middle; fill: none; stroke: var(--text-muted); stroke-width: 2; }
+.dt tbody tr:has(> td.dt__go) { cursor: pointer; }
+.dt tbody tr:has(> td.dt__go):hover .dt__open { color: var(--color-signal); text-decoration: underline; text-underline-offset: 3px; }
+.dt tbody tr:has(> td.dt__go):hover td.dt__go .ico { stroke: var(--color-signal); }
+
+/* ---------- Change list: what rose and what fell (DS-41) ----------
+   <div class="changelist"><section class="changelist__col"><h3 class="changelist__h"><span class="changelist__arrow num--up"
+   aria-hidden="true">▲</span>Rising <span class="changelist__n">7</span></h3><ul class="changelist__list"><li><button
+   class="changelist__row" type="button"><span class="changelist__main"><span class="changelist__name">…</span><span
+   class="changelist__kind">phrase</span></span><span class="changelist__d num--up">+40</span><span class="changelist__was">12 → 52</span>
+   (chevron .changelist__go)</button></li>…</ul><button class="rlist__more rlist__more--end">all 7</button></section>…</div>.
+   Two columns, Rising and Falling, side by side from 720 px of width, one under it. Each heading: arrow, word and count in the label
+   style over a strong hairline. Each row a full-width button: the name (12.5 px) over its kind (10 px caps, muted), the change in the
+   display font at 18 px in data-up or data-down, before → after (12.5 px, text-secondary), the chevron. Top 5 per column, then
+   "all N" at the column's right edge. On a narrow phone (up to 460 px) before → after is left out; the row's label still says it. */
+.changelist { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 344px), 1fr)); gap: 14px 32px; }
+.changelist__col { min-width: 0; display: flex; flex-direction: column; }
+.changelist__h { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; padding-bottom: 6px; border-bottom: .5px solid var(--border-strong);
+  font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-secondary); }
+.changelist__n { font-family: var(--font-display); color: var(--text-muted); letter-spacing: 0; }
+.changelist__arrow { font-size: 9px; }
+.changelist__list { list-style: none; margin: 0; padding: 0; }
+.changelist__list li + li { border-top: .5px solid var(--border-default); }
+.changelist__list li[hidden] { display: none; }
+.changelist__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 104px 14px; align-items: center; gap: 12px; width: 100%; padding: 9px 4px 9px 0;
+  border: 0; border-radius: var(--radius-sm); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.changelist__row:hover { background: var(--bg-primary); }
+.changelist__row:hover .changelist__name { color: var(--color-signal); text-decoration: underline; text-underline-offset: 3px; }
+.changelist__row:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+.changelist__main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.changelist__name { font-family: var(--font-ui); font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.changelist__kind { font-family: var(--font-ui); font-size: 10px; letter-spacing: .8px; text-transform: uppercase; color: var(--text-muted); }
+.changelist__d { font-family: var(--font-display); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; line-height: 1; }
+.changelist__was { font-family: var(--font-display); font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap; text-align: right; }
+.changelist__go { width: 14px; height: 14px; fill: none; stroke: var(--text-muted); stroke-width: 2; }
+.changelist__row:hover .changelist__go { stroke: var(--color-signal); }
+.changelist__none { margin: 8px 0; font-family: var(--font-ui); font-size: 12.5px; color: var(--text-secondary); }
+@media (max-width: 460px) { .changelist__row { grid-template-columns: minmax(0, 1fr) auto 14px; } .changelist__was { display: none; } }
+
+/* ---------- "all N" at the right edge (DS-41, with DS-33) ----------
+   .rlist__more--end puts the ranked list's text button at the right edge of whatever holds it: under a table, a change-list column
+   or a list. It works in block, flex and grid flow alike. */
+.rlist__more--end { width: fit-content; margin-left: auto; margin-right: 0; }
+
+/* ---------- Wide step (DS-42): from 1,600 px the dashboard is drawn 1.25 times larger ----------
    CSS zoom keeps every proportion: 1,280 px of content and 64 px of padding render as 1,600 and 80. MCCharts and MCUI divide
    the zoom out of pointer and placement maths. vh inside the zoom is multiplied too, so heights use 100vh / 1.25 = 80vh. */
 @media (min-width: 1600px) {
   .app, body:has(> .app) > :not(.app):not(script) { zoom: 1.25; }
   .app { min-height: 80vh; }
   .app > .rail, .app--split, .split, .split__detail { height: 80vh; }
-  .app .modal--lg, body:has(> .app) .modal--lg { width: min(720px, calc(80vw - 48px)); min-width: min(640px, calc(80vw - 48px)); max-height: min(68.8vh, 900px); }
+  .app .modal--lg:not(.modal--panel), body:has(> .app) .modal--lg:not(.modal--panel) {   /* the side panel keeps its pane's size */
+    width: min(720px, calc(80vw - 48px)); min-width: min(640px, calc(80vw - 48px)); max-height: min(68.8vh, 900px); }
 }
