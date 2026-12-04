@@ -122,10 +122,13 @@ for (const theme of ["light", "dark"]) {
       if (width > 720) {
         // DS-42: collapsed by default from 721 to 1,100 px; 244 px above; drawn 1.25 times larger from 1,600 px
         const wantRail = width <= 1100 ? 64 : width >= 1600 ? 305 : 244;
-        expect((await rail.boundingBox())?.width, "DS-09 / DS-42 rail width").toBeCloseTo(
-          wantRail,
-          0,
-        );
+        // Poll: from 721 to 1,100 px the rail collapses on load with a width transition, so one
+        // early read can catch it mid-slide (CI read 64.55 px once at 740 px).
+        await expect
+          .poll(async () => (await rail.boundingBox())?.width, {
+            message: "DS-09 / DS-42 rail width",
+          })
+          .toBeCloseTo(wantRail, 0);
         await expect(tabbar, "DS-12 no tab bar on a laptop").toBeHidden();
       } else {
         await expect(rail, "DS-12 the rail hides on a phone").toBeHidden();
