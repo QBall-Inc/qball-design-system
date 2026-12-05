@@ -1597,6 +1597,34 @@
       return fails.length ? fails.join("; ") : true;
     },
   );
+  // the build's acceptance point for DS-45 (changes log, 'missing data as missing'): an hour with no row at all is a gap
+  // the width of its hours, placed by time, and the line breaks there, the same as a null hour
+  probe("DS-45 an hour with no row is a gap in time, not closed up", function () {
+    var t0 = Date.UTC(2026, 10, 1);
+    var rows = [];
+    for (var h = 0; h < 30; h++) if (h < 10 || h >= 20) rows.push({ t: t0 + h * 3600000, v: { cpu: 10 + (h % 9) } });
+    var el = host("chart-lanes-gap");
+    C.mount(el, {
+      type: "lanes",
+      title: "D:gap",
+      data: rows,
+      lanes: [{ key: "cpu", kind: "lines", title: "D:cpu", format: "pct", max: 100,
+        series: [{ key: "cpu", label: "D:avg", color: "c1" }] }],
+    });
+    var line = $(".mcc-lane path.mcc-lane__thin", el);
+    if (!line) return "no line";
+    var w = +line.ownerSVGElement.getAttribute("width");
+    var runs = line.getAttribute("d").split("M").filter(Boolean);
+    var xs = line.getAttribute("d").match(/[ML]\s*-?[\d.]+/g).map(function (s) {
+      return +s.slice(1);
+    });
+    var want = (w * 20) / 29; // hour 20 of 0..29, placed by time
+    var fails = [];
+    if (runs.length !== 2) fails.push("the line runs across the missing hours: " + runs.length + " run(s)");
+    if (Math.abs(xs[10] - want) > 1)
+      fails.push("hour 20 at x " + xs[10].toFixed(1) + ", want " + want.toFixed(1) + " (placed by count, not time)");
+    return fails.length ? fails.join("; ") : true;
+  });
   probe("DS-47 next-step note: 12 px secondary text on bg-primary, label in primary", function () {
     var n = $("#nextnote");
     var got = {
