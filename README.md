@@ -40,6 +40,19 @@ themes from one set of tokens. It ships as three public npm packages, and every
 component can be seen running in the
 **[live gallery](https://qball-inc.github.io/qball-design-system/)**.
 
+## Identity and creator
+
+- **Name.** QBall Design System is the canonical name. Its design source was titled
+  "Ashay Kubal Design System" until 2026-12-04.
+- **Creator.** Ashay Kubal created it, as the brand identity of QBall Inc, his
+  open-source GitHub organisation (`QBall-Inc`), and as his own. It is not specific to
+  any one site: everything built under QBall Inc draws on it, ashaykubal.com among it.
+- **Open source.** This repository is the source, and the npm packages are published
+  from it.
+- **Marks.** The QBall mark (the faceted sphere, `assets/qball-logo-handoff/`) is the
+  system's mark. The `ak` mark, wordmark and favicon (`assets/logo-mark.svg`,
+  `assets/logo-wordmark.svg`, `assets/favicon.svg`) belong to ashaykubal.com.
+
 ## Which package do I need?
 
 | Package                                      | Use it for                                                                                                                                 |
