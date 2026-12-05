@@ -1,4 +1,4 @@
-/* MCCharts 1.8.0, the chart kit of the QBall Design System (components/lib/mc-charts.js).
+/* MCCharts 1.8.1, the chart kit of the QBall Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
@@ -8,7 +8,8 @@
         MCCharts.fmt.*  number, time and unit formatting
         MCCharts.chip(state, text), MCCharts.tz(zone), MCCharts.stateWord(state)
    1.8.0 (Batch 7): types lanes (several plots on one hourly axis, one hover across them; DS-45) and daystrip (one bar a day,
-   coloured by its share; DS-45); every tooltip stays inside the window (DS-46). Events: mcc:point, mcc:open (lanes). */
+   coloured by its share; DS-45); every tooltip stays inside the window (DS-46). Events: mcc:point, mcc:open (lanes).
+   1.8.1: lanes place each hour by its instant; an hour with no row keeps its width and breaks the lines (missing data as missing). */
 (function (root) {
   'use strict';
 
@@ -1399,9 +1400,18 @@
   function laneDays(ln) { var m = {}; (ln.data || []).forEach(function (r) { m[r.d] = r.v || {}; }); return m; }
   function renderLanes(c, W) {
     var s = c.spec, zone = s.zone, rows = s.data || [], lanes = s.lanes || [];
-    var pts = rows.map(function (r) { var t = toMs(r.t), p = zoned(t, zone); return { t: t, d: p.y + '-' + p.m + '-' + p.d, h: +p.hh, v: r.v || {}, row: r }; });
+    /* points sit at their instant, not their place in the list (1.8.1): an hour with no row at all is filled in as an empty point,
+       so it keeps an hour's width, breaks every line like a null, and the hover and arrow keys still step one hour */
+    var HOUR = 3600000, pts = [];
+    function point(t, r) { var p = zoned(t, zone); return { t: t, d: p.y + '-' + p.m + '-' + p.d, h: +p.hh, v: (r && r.v) || {}, row: r || null, absent: !r }; }
+    rows.map(function (r) { return { t: toMs(r.t), r: r }; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (o) {
+      var prev = pts.length ? pts[pts.length - 1].t : null;
+      if (prev != null) for (var tt = prev + HOUR; tt < o.t - HOUR / 2; tt += HOUR) pts.push(point(tt, null));
+      pts.push(point(o.t, o.r));
+    });
     var n = pts.length; if (!n) return;
-    var x = function (i) { return W * i / Math.max(1, n - 1); }, per = W / Math.max(1, n - 1);   /* plots run edge to edge, flush with the heads */
+    var tA = pts[0].t, span = Math.max(HOUR, pts[n - 1].t - tA);
+    var x = function (i) { return W * (pts[i].t - tA) / span; }, per = W * HOUR / span;   /* plots run edge to edge, flush with the heads */
     var dayIdx = {}; pts.forEach(function (p, i) { if (dayIdx[p.d] == null) dayIdx[p.d] = [i, i]; dayIdx[p.d][1] = i; });
     var days = Object.keys(dayIdx), opener = lanes.filter(function (ln) { return ln.kind === 'bars' && ln.open; })[0] || null;
     var first = s.firstDay ? dayStart(s.firstDay, zone) : -Infinity, firstI = 0;
@@ -1486,7 +1496,9 @@
     function idxAt(ev) {
       var r = box.getBoundingClientRect(), px = (ev.clientX - r.left) / zoomOf(box);
       if (px < -4 || px > W + 4) return -1;
-      return Math.max(0, Math.min(n - 1, Math.round(px / W * (n - 1))));
+      var t = tA + px / W * span, best = 0, bd = Infinity;   /* the nearest hour by time */
+      for (var k = 0; k < n; k++) { var dd = Math.abs(pts[k].t - t); if (dd < bd) { bd = dd; best = k; } }
+      return best;
     }
     function onBars(ev) { var ln = ev.target.closest ? ev.target.closest('.mcc-lane') : null; return !!(ln && opener && ln === box.children[lanes.indexOf(opener)]); }
     box.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') show(idxAt(ev)); });
@@ -1686,6 +1698,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.8.0'
+    version: '1.8.1'
   };
 })(window);
