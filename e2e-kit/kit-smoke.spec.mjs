@@ -72,6 +72,11 @@ const PROBES = [
   "DS-42 the side panel fills its pane at every step; a plain large modal stays 720 px wide",
   "DS-42 page widths: content cap, side padding and the wide step's scale",
   "DS-43 timeline: expand all, collapse all, several open at once",
+  "DS-44 part tiles: state tones, equal widths, columns by the box's width, a hidden reason",
+  "DS-45 lanes on one axis and the day strip: one hover, ref labels, shares by colour",
+  "DS-45 an hour with no row is a gap in time, not closed up",
+  "DS-47 next-step note: 12 px secondary text on bg-primary, label in primary",
+  "DS-48 dark: green and clay bar fills sit back; lines keep full strength",
   "DS-21 a listed zone gets its own tag and hours",
   "DS-21 the kit writes no words of its own",
 ];
@@ -173,3 +178,85 @@ test("the content policy is live: an inline script is blocked and reported", asy
   expect(result.ran).toBe(false);
   expect(result.violations.some((v) => v.startsWith("script-src"))).toBe(true);
 });
+
+// Hover boxes stay inside the window, 8 px clear (DS-44 reason line, DS-46 chart tooltips). Both need a real pointer:
+// the reason line shows only on :hover, and a chart tooltip only on a mouse pointermove.
+const EDGE = 8;
+async function inWindow(page, locator) {
+  const vp = page.viewportSize();
+  await expect(locator).toBeVisible();
+  const r = await locator.boundingBox();
+  expect(r && r.width > 0 && r.height > 0, "the hover box has a size").toBe(true);
+  const clear = {
+    left: r.x,
+    top: r.y,
+    right: vp.width - (r.x + r.width),
+    bottom: vp.height - (r.y + r.height),
+  };
+  for (const [side, gap] of Object.entries(clear)) {
+    expect(gap, `${side} clearance ${gap.toFixed(1)} px`).toBeGreaterThanOrEqual(EDGE - 0.5);
+  }
+}
+
+for (const theme of ["light", "dark"]) {
+  for (const width of [1280, 390]) {
+    test(`DS-44 a tile's reason line stays in the window at its bottom edge: ${theme}, ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, theme);
+      const tile = page.locator("#pt-last");
+      await expect(page.locator("#pt-last-tip"), "hidden until hover or focus").toBeHidden();
+      // the tile at the window's bottom edge: no room below, so the reason goes above it
+      await tile.evaluate((t) => t.scrollIntoView({ block: "end" }));
+      await tile.hover();
+      await inWindow(page, page.locator("#pt-last-tip"));
+    });
+
+    test(`DS-46 a chart tooltip near the window's edge is moved inside it: ${theme}, ${width} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, theme);
+      // a chart whose plot runs past the bottom of the window (scrolled half out of view), its bars short except the
+      // first: on its own the tooltip only stays inside the plot, so beside a short bar it drops below the window
+      await page.evaluate(() => {
+        const el = document.createElement("div");
+        el.id = "chart-edge";
+        el.className = "smoke-chart";
+        for (const [k, v] of Object.entries({
+          position: "fixed",
+          left: "24px",
+          top: "0",
+          width: "300px",
+          "z-index": "50",
+        }))
+          el.style.setProperty(k, v);
+        document.body.appendChild(el);
+        const days = [];
+        for (let i = 0; i < 6; i++)
+          days.push({
+            d: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10),
+            v: i ? 1 : 80,
+          });
+        window.MCCharts.mount(el, {
+          type: "bars",
+          title: "D:edge",
+          series: [{ key: "v", label: "D:v", color: "c1" }],
+          data: days,
+        });
+        // then lower it until only the top 24 px of its plot is in view
+        const plotTop =
+          el.querySelector("svg[role=img]").getBoundingClientRect().top -
+          el.getBoundingClientRect().top;
+        el.style.setProperty("top", window.innerHeight - 24 - plotTop + "px");
+      });
+      const plot = page.locator("#chart-edge svg[role=img]").first();
+      const box = await plot.boundingBox();
+      const vp = page.viewportSize();
+      // a short bar on the right, in the strip of the plot still in view
+      await page.mouse.move(box.x + box.width * 0.85, vp.height - 12);
+      await inWindow(page, page.locator("#chart-edge .mcc-tip"));
+    });
+  }
+}

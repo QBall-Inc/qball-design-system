@@ -1358,6 +1358,361 @@
       : "tag " + tag + ", time " + got + " want " + want;
   });
 
+  // ---- Batch 7 (System): DS-44 part tiles, DS-45 lanes and day strip, DS-47 next-step note, DS-48 dark bar fills.
+  // DS-46 (tooltips inside the window) and the DS-44 reason line need a real pointer: the spec runs those.
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
+  probe(
+    "DS-44 part tiles: state tones, equal widths, columns by the box's width, a hidden reason",
+    function () {
+      var fails = [];
+      function want(ok, what) {
+        if (!ok) fails.push(what);
+      }
+      want(U && typeof U.ptiles === "function", "MCUI.ptiles");
+      function mix(v, pct) {
+        return "color-mix(in oklch, var(" + v + ") " + pct + "%, var(--bg-primary))";
+      }
+      var tones = {
+        ok: dark
+          ? [mix("--data-up", 11), mix("--data-up", 64)]
+          : ["var(--data-up-bg)", "var(--data-up)"],
+        warn: dark
+          ? [mix("--data-warn", 12), mix("--data-warn", 60)]
+          : ["var(--data-warn-bg)", "var(--data-warn)"],
+        down: dark
+          ? [mix("--data-down", 14), mix("--data-down", 70)]
+          : ["var(--data-down-bg)", "var(--data-down)"],
+      };
+      Object.keys(tones).forEach(function (k) {
+        var t = $("#pt-" + k);
+        var bg = resolved("background-color", tones[k][0]);
+        var edge = resolved("color", tones[k][1]);
+        want(
+          css(t, "background-color") === bg,
+          k + " fill " + css(t, "background-color") + " want " + bg,
+        );
+        want(
+          css(t, "border-top-color") === edge,
+          k + " edge " + css(t, "border-top-color") + " want " + edge,
+        );
+      });
+      var down = css($("#pt-down"), "box-shadow");
+      want(/inset/.test(down) && /\b3px 0px 0px\b/.test(down), "down's 3 px left bar: " + down);
+      var off = $("#pt-off");
+      want(css(off, "border-top-style") === "dashed", "off dashed edge");
+      want(css(off, "background-color") === "rgba(0, 0, 0, 0)", "off has no fill");
+      var tip = $("#pt-ok-tip");
+      want(css(tip, "display") === "none", "the reason is hidden until hover or focus");
+      var zoom = parseFloat(css($("#app"), "zoom") || "1");
+      var open = $("#pt-down");
+      want(
+        css(open, "outline-style") === "solid" &&
+          Math.round(parseFloat(css(open, "outline-width")) * zoom) === 2 &&
+          css(open, "outline-color") === resolved("color", "var(--color-signal)"),
+        "open tile outline " + css(open, "outline"),
+      );
+      var tiles = $$(".ptile", $("#ptiles"));
+      var widths = tiles.map(function (t) {
+        return t.offsetWidth;
+      });
+      want(
+        Math.max.apply(null, widths) - Math.min.apply(null, widths) <= 1,
+        "every tile the same width: " + widths.join(","),
+      );
+      var box = $("#ptiles");
+      var w =
+        box.clientWidth -
+        parseFloat(css(box, "padding-left")) -
+        parseFloat(css(box, "padding-right"));
+      function distinct(f) {
+        return new Set(
+          tiles.map(function (t) {
+            return Math.round(f(t.getBoundingClientRect()));
+          }),
+        ).size;
+      }
+      var near = Math.abs(w - 1000) < 2 || Math.abs(w - 520) < 2; // a container query boundary: either layout is right
+      if (!near) {
+        if (w > 1000)
+          want(
+            distinct(function (r) {
+              return r.top;
+            }) === 1,
+            "one row over 1,000 px (box " + w + ")",
+          );
+        else if (w > 520)
+          want(
+            distinct(function (r) {
+              return r.top;
+            }) === 3 &&
+              distinct(function (r) {
+                return r.left;
+              }) === 4,
+            "4 / 3 / 4 in four columns (box " +
+              w +
+              "): rows " +
+              distinct(function (r) {
+                return r.top;
+              }) +
+              ", columns " +
+              distinct(function (r) {
+                return r.left;
+              }),
+          );
+        else
+          want(
+            distinct(function (r) {
+              return r.left;
+            }) === 2,
+            "two across up to 520 px (box " + w + ")",
+          );
+      }
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+  probe(
+    "DS-45 lanes on one axis and the day strip: one hover, ref labels, shares by colour",
+    function () {
+      var fails = [];
+      function want(ok, what) {
+        if (!ok) fails.push(what);
+      }
+      var t0 = Date.UTC(2026, 10, 1);
+      var hours = [];
+      for (var h = 0; h < 72; h++)
+        hours.push({
+          t: t0 + h * 3600000,
+          v: {
+            cpu: h === 30 ? null : 10 + (h % 9),
+            peak: 30 + (h % 13),
+            a: 400 + h,
+            m: 300 + h,
+            disk: 40000 + h * 10,
+          },
+        });
+      var el = host("chart-lanes");
+      var lanes = C.mount(el, {
+        type: "lanes",
+        title: "D:server",
+        data: hours,
+        lanes: [
+          {
+            key: "cpu",
+            kind: "band",
+            title: "D:cpu",
+            format: "pct",
+            max: 100,
+            grid: [50],
+            refs: [{ value: 90, label: "D:alert" }],
+            series: [
+              { key: "cpu", label: "D:avg", color: "c1" },
+              { key: "peak", label: "D:peak" },
+            ],
+            now: "D:now",
+          },
+          {
+            key: "mem",
+            kind: "lines",
+            title: "D:mem",
+            format: "size",
+            max: 1434,
+            refs: [{ value: 1434, label: "D:cap" }],
+            series: [
+              { key: "a", label: "D:api", color: "c2" },
+              { key: "m", label: "D:mcp", color: "c7" },
+            ],
+            now: "D:now",
+          },
+          {
+            key: "disk",
+            kind: "area",
+            title: "D:disk",
+            format: "size",
+            max: 81920,
+            series: [{ key: "disk", label: "D:used", color: "neutral" }],
+            now: "D:now",
+          },
+          {
+            key: "items",
+            kind: "bars",
+            title: "D:items",
+            open: true,
+            data: [0, 1, 2].map(function (i) {
+              return {
+                d: new Date(t0 + i * 86400000).toISOString().slice(0, 10),
+                v: { b: 3 + i, g: 2 },
+              };
+            }),
+            series: [
+              { key: "b", label: "D:blogs", color: "c6" },
+              { key: "g", label: "D:tg", color: "c4" },
+            ],
+            now: "D:now",
+          },
+        ],
+      });
+      want($$(".mcc-lane", el).length === 4, "lanes " + $$(".mcc-lane", el).length);
+      want($$(".mcc-lanes__axis", el).length === 1, "one shared axis");
+      want(
+        $$(".mcc-lanes__cross", el).length === 1 && $$(".mcc-lanes__tip", el).length === 1,
+        "one crosshair and one tooltip",
+      );
+      var refs = $$(".mcc-lane__reflabel", el).map(function (r) {
+        return r.textContent;
+      });
+      want(
+        refs.indexOf("D:alert") >= 0 && refs.indexOf("D:cap") >= 0,
+        "ref labels on their lines: " + JSON.stringify(refs),
+      );
+      var group = $("[role=group]", el);
+      want(
+        group && /\[\[summary\.lanes\]\]/.test(group.getAttribute("aria-label") || ""),
+        "one tab stop named by summary.lanes",
+      );
+      want($$("rect.mcc-lane__bar", el).length > 0, "the bars lane draws");
+      // a missing hour (null) breaks the line: the CPU lane's average line is drawn in two runs, never across the gap
+      var cpuLine = $(".mcc-lane path.mcc-lane__thin", el); // the first lane's average line (each peak run is its own path)
+      var moves = cpuLine ? (cpuLine.getAttribute("d").match(/M/g) || []).length : 0;
+      want(moves === 2, "a null hour breaks the line: " + moves + " runs");
+      lanes.setTable(true);
+      var sEl = host("chart-daystrip");
+      var strip = C.mount(sEl, {
+        type: "daystrip",
+        title: "D:uptime",
+        data: [100, 99.65, 94, null].map(function (v, i) {
+          return {
+            d: new Date(t0 + i * 86400000).toISOString().slice(0, 10),
+            v: v,
+            state: v == null ? "missing" : undefined,
+          };
+        }),
+      });
+      var st = $$("rect.mcc-day", sEl).map(function (r) {
+        return (r.getAttribute("class").match(/mcc-day--(\w+)/) || [])[1];
+      });
+      want(st.join(",") === "up,warn,down,none", "day colours " + st.join(","));
+      strip.setTable(true);
+      var text = sEl.textContent;
+      want(text.indexOf("99.6%") >= 0 && text.indexOf("99.7%") < 0, "99.65 reads 99.6%");
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+  // the build's acceptance point for DS-45 (changes log, 'missing data as missing'): an hour with no row at all is a gap
+  // the width of its hours, placed by time, and the line breaks there, the same as a null hour
+  probe("DS-45 an hour with no row is a gap in time, not closed up", function () {
+    var t0 = Date.UTC(2026, 10, 1);
+    var rows = [];
+    for (var h = 0; h < 30; h++)
+      if (h < 10 || h >= 20) rows.push({ t: t0 + h * 3600000, v: { cpu: 10 + (h % 9) } });
+    var el = host("chart-lanes-gap");
+    C.mount(el, {
+      type: "lanes",
+      title: "D:gap",
+      data: rows,
+      lanes: [
+        {
+          key: "cpu",
+          kind: "lines",
+          title: "D:cpu",
+          format: "pct",
+          max: 100,
+          series: [{ key: "cpu", label: "D:avg", color: "c1" }],
+        },
+      ],
+    });
+    var line = $(".mcc-lane path.mcc-lane__thin", el);
+    if (!line) return "no line";
+    var w = +line.ownerSVGElement.getAttribute("width");
+    var runs = line.getAttribute("d").split("M").filter(Boolean);
+    var xs = line
+      .getAttribute("d")
+      .match(/[ML]\s*-?[\d.]+/g)
+      .map(function (s) {
+        return +s.slice(1);
+      });
+    var want = (w * 20) / 29; // hour 20 of 0..29, placed by time
+    var fails = [];
+    if (runs.length !== 2)
+      fails.push("the line runs across the missing hours: " + runs.length + " run(s)");
+    if (Math.abs(xs[10] - want) > 1)
+      fails.push(
+        "hour 20 at x " +
+          xs[10].toFixed(1) +
+          ", want " +
+          want.toFixed(1) +
+          " (placed by count, not time)",
+      );
+    return fails.length ? fails.join("; ") : true;
+  });
+  probe("DS-47 next-step note: 12 px secondary text on bg-primary, label in primary", function () {
+    var n = $("#nextnote");
+    var got = {
+      size: css(n, "font-size") + "/" + css(n, "line-height"),
+      color: css(n, "color") === resolved("color", "var(--text-secondary)"),
+      ground: css(n, "background-color") === resolved("background-color", "var(--bg-primary)"),
+      radius:
+        css(n, "border-top-left-radius") === resolved("border-top-left-radius", "var(--radius-sm)"),
+      pad: css(n, "padding-top") + " " + css(n, "padding-left"),
+      label:
+        css($("b", n), "color") === resolved("color", "var(--text-primary)") &&
+        css($("b", n), "font-weight") === "600",
+    };
+    return got.size === "12px/18px" &&
+      got.color &&
+      got.ground &&
+      got.radius &&
+      got.pad === "9px 12px" &&
+      got.label
+      ? true
+      : JSON.stringify(got);
+  });
+  probe("DS-48 dark: green and clay bar fills sit back; lines keep full strength", function () {
+    var el = host("chart-dimbars");
+    C.mount(el, {
+      type: "stacked",
+      title: "D:saved",
+      series: [
+        { key: "b", label: "D:blogs", color: "c6" },
+        { key: "g", label: "D:tg", color: "c4" },
+      ],
+      data: days(5, function (d, i) {
+        return { d: d, v: { b: 3 + i, g: 2 } };
+      }),
+    });
+    var lEl = host("chart-fullline");
+    C.mount(lEl, {
+      type: "line",
+      title: "D:fullline",
+      daily: true,
+      series: [{ key: "v", label: "D:blogs", color: "c6" }],
+      data: days(5, function (d, i) {
+        return { t: d, v: 3 + i };
+      }),
+    });
+    var fails = [];
+    [
+      ["c6", 58],
+      ["c4", 62],
+    ].forEach(function (c) {
+      var seg = $("rect.mcc-seg.mcc-" + c[0], el);
+      if (!seg) return fails.push("no " + c[0] + " bar");
+      var full = resolved("fill", "var(--chart-" + c[0].slice(1) + ")");
+      var mixed = resolved(
+        "fill",
+        "color-mix(in oklch, var(--chart-" + c[0].slice(1) + ") " + c[1] + "%, var(--bg-primary))",
+      );
+      var got = css(seg, "fill");
+      if (dark ? got !== mixed : got === mixed)
+        fails.push(c[0] + " bar " + got + " (full " + full + ", mix " + mixed + ")");
+    });
+    // a line is never muted (in light it is drawn in the kit's own line shade, so compare with the bar mix, not chart-6)
+    var line = $("path.mcc-line", lEl);
+    var lineMix = resolved("stroke", "color-mix(in oklch, var(--chart-6) 58%, var(--bg-primary))");
+    if (!line || css(line, "stroke") === lineMix)
+      fails.push("c6 line " + (line && css(line, "stroke")) + " is muted");
+    return fails.length ? fails.join("; ") : true;
+  });
+
   // ---- DS-21 neutrality: every word the kit shows or speaks came from a label marker or the page's data
   probe("DS-21 the kit writes no words of its own", function () {
     charts.bars.setTable(true); // the table view and its toggle carry words too
@@ -1390,7 +1745,16 @@
     });
     return stray.length === 0
       ? true
-      : "kit words: " + JSON.stringify(Array.from(new Set(stray)).slice(0, 20));
+      : "kit words: " +
+          JSON.stringify(Array.from(new Set(stray)).slice(0, 20)) +
+          " in " +
+          JSON.stringify(
+            strings
+              .filter(function (x) {
+                return x.indexOf(stray[0]) >= 0;
+              })
+              .slice(0, 3),
+          );
   });
 
   window.__smoke.done = true;

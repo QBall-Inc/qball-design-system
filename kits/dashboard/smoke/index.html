@@ -566,6 +566,127 @@
             </section>
           </div>
 
+          <!-- DS-44 part tiles: four groups of 2, 2, 3 and 4 (4 / 3 / 4 rows in the four-column grid), every state -->
+          <div class="ptiles" id="ptiles" data-mcui="ptiles">
+            <div class="pgroups">
+              <div class="pgroup pgroup--n2" role="group" aria-labelledby="pg-a">
+                <p class="pgroup__label" id="pg-a">D:groupA</p>
+                <div class="pgroup__row">
+                  <button
+                    type="button"
+                    class="ptile ptile--ok"
+                    id="pt-ok"
+                    aria-describedby="pt-ok-tip"
+                    aria-expanded="false"
+                  >
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:api</span><span class="ptile__fig">D:99</span
+                      ><span class="vh">D:ok</span></span
+                    >
+                    <span class="ptile__tip" id="pt-ok-tip" role="tooltip"
+                      ><b class="ptile__tipst">D:ok.</b> D:reason-ok</span
+                    >
+                  </button>
+                  <button
+                    type="button"
+                    class="ptile ptile--warn"
+                    id="pt-warn"
+                    aria-describedby="pt-warn-tip"
+                  >
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:bing</span><span class="ptile__fig">D:09-11</span
+                      ><span class="vh">D:warn</span></span
+                    >
+                    <span class="ptile__tip" id="pt-warn-tip" role="tooltip"
+                      ><b class="ptile__tipst">D:warn.</b> D:reason-warn</span
+                    >
+                  </button>
+                </div>
+              </div>
+              <div class="pgroup pgroup--n2" role="group" aria-labelledby="pg-b">
+                <p class="pgroup__label" id="pg-b">D:groupB</p>
+                <div class="pgroup__row">
+                  <button type="button" class="ptile ptile--down" id="pt-down" aria-expanded="true">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:cron</span><span class="ptile__fig">D:01:40</span
+                      ><span class="vh">D:down</span></span
+                    >
+                  </button>
+                  <button type="button" class="ptile ptile--off" id="pt-off">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:key</span><span class="ptile__fig">D:none</span
+                      ><span class="vh">D:off</span></span
+                    >
+                  </button>
+                </div>
+              </div>
+              <div class="pgroup pgroup--n3" role="group" aria-labelledby="pg-c">
+                <p class="pgroup__label" id="pg-c">D:groupC</p>
+                <div class="pgroup__row">
+                  <button type="button" class="ptile ptile--ok">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:c1</span
+                      ><span class="ptile__fig">D:1</span></span
+                    >
+                  </button>
+                  <button type="button" class="ptile ptile--ok">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:c2</span
+                      ><span class="ptile__fig">D:2</span></span
+                    >
+                  </button>
+                  <button type="button" class="ptile ptile--ok">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:c3</span
+                      ><span class="ptile__fig">D:3</span></span
+                    >
+                  </button>
+                </div>
+              </div>
+              <div class="pgroup pgroup--n4" role="group" aria-labelledby="pg-d">
+                <p class="pgroup__label" id="pg-d">D:groupD</p>
+                <div class="pgroup__row">
+                  <button type="button" class="ptile ptile--ok">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:d1</span
+                      ><span class="ptile__fig">D:1</span></span
+                    >
+                  </button>
+                  <button type="button" class="ptile ptile--ok">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:d2</span
+                      ><span class="ptile__fig">D:2</span></span
+                    >
+                  </button>
+                  <button type="button" class="ptile ptile--ok">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:d3</span
+                      ><span class="ptile__fig">D:3</span></span
+                    >
+                  </button>
+                  <button
+                    type="button"
+                    class="ptile ptile--warn"
+                    id="pt-last"
+                    aria-describedby="pt-last-tip"
+                  >
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:d4</span
+                      ><span class="ptile__fig">D:4</span></span
+                    >
+                    <span class="ptile__tip" id="pt-last-tip" role="tooltip"
+                      ><b class="ptile__tipst">D:warn.</b>
+                      D:reason-last-a-longer-line-to-measure</span
+                    >
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DS-47 next-step note -->
+          <p class="nextnote" id="nextnote"><b>D:next</b> D:sentence</p>
+
           <!-- a plain large modal (DS-42 fix: the wide step still caps it at 720 px). Hidden: shown only while the probe measures it,
                because loose in the page its minimum width would push past a narrow screen -->
           <div id="lgwrap" hidden>
