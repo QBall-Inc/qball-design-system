@@ -1483,7 +1483,7 @@
         hours.push({
           t: t0 + h * 3600000,
           v: {
-            cpu: 10 + (h % 9),
+            cpu: h === 30 ? null : 10 + (h % 9),
             peak: 30 + (h % 13),
             a: 400 + h,
             m: 300 + h,
@@ -1570,6 +1570,10 @@
         "one tab stop named by summary.lanes",
       );
       want($$("rect.mcc-lane__bar", el).length > 0, "the bars lane draws");
+      // a missing hour (null) breaks the line: the CPU lane's average line is drawn in two runs, never across the gap
+      var cpuLine = $(".mcc-lane path.mcc-lane__thin", el); // the first lane's average line (each peak run is its own path)
+      var moves = cpuLine ? (cpuLine.getAttribute("d").match(/M/g) || []).length : 0;
+      want(moves === 2, "a null hour breaks the line: " + moves + " runs");
       lanes.setTable(true);
       var sEl = host("chart-daystrip");
       var strip = C.mount(sEl, {

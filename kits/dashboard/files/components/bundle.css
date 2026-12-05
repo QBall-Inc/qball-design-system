@@ -1,4 +1,4 @@
-/* Ashay Kubal Design System — component stylesheet.
+/* QBall Design System — component stylesheet.
    The previews load this after tokens.css. It is styles.css flattened: the semantic element
    styles of colors_and_type.css, then components.css. Every value that lives in tokens.json
    is declared by tokens.css only; the motion tokens stay here because tokens.json has no

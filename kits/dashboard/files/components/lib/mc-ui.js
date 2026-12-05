@@ -1,4 +1,4 @@
-/* MCUI 1.6.0, the behaviour for the app controls of the Ashay Kubal Design System (components/lib/mc-ui.js).
+/* MCUI 1.6.0, the behaviour for the app controls of the QBall Design System (components/lib/mc-ui.js).
    One vanilla file, no dependencies. It writes no HTML strings and runs no generated code: it wires markup that is
    already on the page with addEventListener, and changes only attributes, classes and textContent.
    The file holds no wording: every visible or spoken string is a label the page passes (the AppShell README lists the keys).

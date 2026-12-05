@@ -1,6 +1,6 @@
 {
   "kit": "1.4.0",
-  "artifact": "1796436932-2b80",
+  "artifact": "1796438769-e51b",
   "scripts": {
     "components/lib/mc-charts.js": "1.8.0",
     "components/lib/mc-ui.js": "1.6.0"
@@ -55,9 +55,9 @@
     "DS-48"
   ],
   "verbatim": {
-    "components/bundle.css": "0ca8816c9e10954465d8f47f336b22218b4639b649ba0165e5e47e32efdbcd06",
-    "components/lib/mc-charts.js": "47b0638de5dea0cdad4b9804f8c9ad8dc73c26bb11981558ef7d92c9577aa4f2",
-    "components/lib/mc-ui.js": "0424c48cb761cc46dae9a8ffe41cd74b514875917daac7b54772c1ae51751946",
+    "components/bundle.css": "7ab0b775b35bbcbd6fa6a0aff381e34c4bcd48d01c249387ba73f301c005e852",
+    "components/lib/mc-charts.js": "67e06d5fc897aa181e6075b89ca55bfa9660bedb8234e126cb21d790489b7534",
+    "components/lib/mc-ui.js": "ed3636d1e97a9a919a23a461bf464c146406826f719f922d2f8c4a70ec06c70b",
     "licences/OFL-FiraCode.txt": "126cd7bf732b86f42885f1fbf682e6aeea456672c7fdb99f2d557ec44e468a28",
     "licences/OFL-InstrumentSerif.txt": "16efe1afb781c078d787a23791af62d32785f1b8cf108dae1d408f1f27cceaa7",
     "licences/OFL-JetBrainsMono.txt": "bb1c26eb6fe1839e3759548777c8a35b9495ce4878a4b833b1b63d43ff313a4b",

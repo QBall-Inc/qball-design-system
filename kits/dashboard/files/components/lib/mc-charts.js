@@ -1,4 +1,4 @@
-/* MCCharts 1.8.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
+/* MCCharts 1.8.0, the chart kit of the QBall Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
