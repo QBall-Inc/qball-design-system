@@ -2,6 +2,13 @@
 
 Kit versions are their own semver, separate from the npm packages: a new batch of items is a minor release, a fix is a patch, and a removed or renamed file or class is a major release.
 
+## 1.4.0 (2026-12-04)
+
+- Copies design system version `1796436932-2b80` (MCCharts 1.8.0, MCUI 1.6.0; `tokens.css` unchanged): adds items DS-44 to DS-48, from the System screen.
+- Components: part tiles, status tiles shaded by their state (ok, warn, down with a 3 px bar on its left edge, off with a dashed edge) and set in labelled groups; every tile the same width, laid out by the width of the box (one row over 1,000 px, four columns up to 1,000 px, two across up to 520 px); a one-line reason under the tile on hover or keyboard focus (`.ptiles`, `.pgroups`, `.pgroup`, `.ptile`, `.rag` for the small dot beside a panel title) (DS-44). Next-step note, one plain sentence on what happens next in place of an action button (`.nextnote`) (DS-47).
+- MCUI: `MCUI.ptiles(el)` (or `data-mcui="ptiles"` and `MCUI.init`) keeps a tile's reason line inside the window: above the tile when there is no room below, or held to the tile's other edge (DS-44).
+- Charts: `type: 'lanes'`, several small plots (band, lines, area, daily bars) on one hourly time axis with one crosshair and one tooltip across them all, arrow keys by the hour (Shift by the day), a table one row a day, and the `mcc:open` event for bars that open a day; `type: 'daystrip'`, one bar a day coloured by its share (green at 100%, amber under 100%, red under 95%; a missed check never rounds up to 100%) (DS-45). Every chart tooltip now stays inside the window, 8 px clear: flipped above or nudged in from an edge (DS-46). In dark, green (chart 6) and clay (chart 4) bars, stacks and their swatches are mixed toward the page; lines keep full strength (DS-48). New label keys: `summary.lanes`, `lanes.keys`, `lanes.keysOpen`, `lanes.openClick`, `lanes.openTap`, `lanes.of`, `lanes.caption`, `lanes.thMax`, `lanes.thLast`, `summary.daystrip`, `daystrip.value`, `daystrip.th`, `daystrip.up`, `daystrip.warn`, `daystrip.down`, `daystrip.none`.
+
 ## 1.3.0 (2026-12-01)
 
 - Copies design system version `1796178317-1b64` (MCCharts 1.7.1, MCUI 1.5.2 unchanged): adds items DS-37 to DS-41 and fixes the side panel at the wide step (DS-42).

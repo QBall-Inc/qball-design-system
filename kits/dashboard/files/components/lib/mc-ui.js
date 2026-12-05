@@ -1,4 +1,4 @@
-/* MCUI 1.5.2, the behaviour for the app controls of the Ashay Kubal Design System (components/lib/mc-ui.js).
+/* MCUI 1.6.0, the behaviour for the app controls of the Ashay Kubal Design System (components/lib/mc-ui.js).
    One vanilla file, no dependencies. It writes no HTML strings and runs no generated code: it wires markup that is
    already on the page with addEventListener, and changes only attributes, classes and textContent.
    The file holds no wording: every visible or spoken string is a label the page passes (the AppShell README lists the keys).
@@ -14,6 +14,7 @@
         MCUI.split(el, { key, min, minDetail, width })   list | handle | detail panes: drag, keys, reset, open(opener), close()
         MCUI.checklist(btn, { values })   a filter button and the checklist it opens (.fbtn, .fpop, .check): popover or sheet,
                              search, Clear, Apply; open(), close(), values([…]) (DS-34)
+        MCUI.ptiles(el)      part tiles (.ptiles > .pgroups … .ptile): each tile's reason line stays inside the window (DS-44)
         MCUI.init(root)      wires every [data-mcui] and [data-other-for] element under root
    Each returns an object with destroy(). Events (bubbling): mcui:tab, mcui:toggle, mcui:open, mcui:close, mcui:range, mcui:rail, mcui:other, mcui:split, mcui:apply. */
 (function (root) {
@@ -420,6 +421,26 @@
     return api;
   }
 
+  /* ---------- Part tiles (DS-44): each tile's one-line reason stays inside the window ----------
+     <div class="ptiles" data-mcui="ptiles"> … <button class="ptile ptile--warn" aria-describedby="t1"> … <span class="ptile__tip"
+     id="t1" role="tooltip">…</span></button> … </div>
+     The reason shows under its tile on hover (after a short pause) or keyboard focus, which the CSS does. Before it shows, this
+     measures it: no room below puts it above the tile (.ptile--tipup); past the right or left edge holds it to the tile's other
+     edge (.ptile--tipend, .ptile--tipstart). Delegated from the box, so tiles drawn again need no new wiring. */
+  function ptiles(box) {
+    var off = [], EDGE = 8;
+    function place(t) {
+      var tip = t.querySelector('.ptile__tip'); if (!tip) return;
+      t.classList.remove('ptile--tipup', 'ptile--tipend', 'ptile--tipstart');
+      var r = tip.getBoundingClientRect(), vw = doc.documentElement.clientWidth, vh = root.innerHeight;
+      if (r.bottom > vh - EDGE) t.classList.add('ptile--tipup');
+      if (r.right > vw - EDGE) t.classList.add('ptile--tipend'); else if (r.left < EDGE) t.classList.add('ptile--tipstart');
+    }
+    function at(ev) { var t = ev.target && ev.target.closest ? ev.target.closest('.ptile') : null; if (t && box.contains(t)) place(t); }
+    on(box, 'pointerover', at, off); on(box, 'focusin', at, off);
+    return done(off);
+  }
+
   /* ---------- Wiring by attribute ---------- */
   function init(scope) {
     scope = scope || doc;
@@ -427,7 +448,7 @@
     Array.prototype.forEach.call(scope.querySelectorAll('[data-mcui]'), function (el) {
       if (el.__mcui) return;
       var kind = el.getAttribute('data-mcui');
-      var api = kind === 'tabs' ? tabs(el) : kind === 'disclosure' ? disclosure(el) : kind === 'dialog' ? dialog(el) : kind === 'daterange' ? dateRange(el) : kind === 'railtoggle' ? railToggle(el) : kind === 'split' ? split(el) : kind === 'checklist' ? checklist(el) : null;
+      var api = kind === 'tabs' ? tabs(el) : kind === 'disclosure' ? disclosure(el) : kind === 'dialog' ? dialog(el) : kind === 'daterange' ? dateRange(el) : kind === 'railtoggle' ? railToggle(el) : kind === 'split' ? split(el) : kind === 'checklist' ? checklist(el) : kind === 'ptiles' ? ptiles(el) : null;
       if (api) { el.__mcui = api; made.push(api); }
     });
     Array.prototype.forEach.call(scope.querySelectorAll('[data-other-for]'), function (el) {
@@ -437,5 +458,5 @@
     return made;
   }
 
-  root.MCUI = { tabs: tabs, disclosure: disclosure, dialog: dialog, dateRange: dateRange, railToggle: railToggle, chipsOther: chipsOther, split: split, checklist: checklist, init: init, configure: configure, version: '1.5.2' };
+  root.MCUI = { tabs: tabs, disclosure: disclosure, dialog: dialog, dateRange: dateRange, railToggle: railToggle, chipsOther: chipsOther, split: split, checklist: checklist, ptiles: ptiles, init: init, configure: configure, version: '1.6.0' };
 })(window);

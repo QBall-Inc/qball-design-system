@@ -1,4 +1,4 @@
-/* MCCharts 1.7.1, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
+/* MCCharts 1.8.0, the chart kit of the Ashay Kubal Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
@@ -6,7 +6,9 @@
    API: MCCharts.configure({ labels, timeZone, tzLabel, zones, locale })   once per page; spec.labels overrides per chart
         MCCharts.mount(el, spec) -> { el, update(data), setTable(on), destroy(), openStep(i), openAll(on) }
         MCCharts.fmt.*  number, time and unit formatting
-        MCCharts.chip(state, text), MCCharts.tz(zone), MCCharts.stateWord(state) */
+        MCCharts.chip(state, text), MCCharts.tz(zone), MCCharts.stateWord(state)
+   1.8.0 (Batch 7): types lanes (several plots on one hourly axis, one hover across them; DS-45) and daystrip (one bar a day,
+   coloured by its share; DS-45); every tooltip stays inside the window (DS-46). Events: mcc:point, mcc:open (lanes). */
 (function (root) {
   'use strict';
 
@@ -239,6 +241,21 @@
 
   /* ---------- Environment ---------- */
   function canHover() { return !!(root.matchMedia && root.matchMedia('(hover: hover) and (pointer: fine)').matches); }
+  /* screen pixels per CSS pixel for an element: 1, or the CSS zoom of the wide step (DS-42) */
+  function zoomOf(n) { var w = n && n.offsetWidth; return w ? n.getBoundingClientRect().width / w : 1; }
+  /* every hover box stays inside the window (DS-46): place it at (x, y) in its parent's CSS pixels, measure it, put it above at
+     yAbove (its bottom edge there) when the window has no room below, then nudge it in so it clears every edge by 8 px */
+  var EDGE = 8;
+  function placeTip(tip, x, y, yAbove) {
+    var k = zoomOf(tip.offsetParent || tip.parentNode), vw = root.document.documentElement.clientWidth, vh = root.innerHeight;
+    tip.style.setProperty('left', x + 'px'); tip.style.setProperty('top', y + 'px');
+    var r = tip.getBoundingClientRect();
+    if (yAbove != null && r.bottom > vh - EDGE) { y = yAbove - tip.offsetHeight; tip.style.setProperty('top', y + 'px'); r = tip.getBoundingClientRect(); }
+    var dx = 0, dy = 0;
+    if (r.right > vw - EDGE) dx = vw - EDGE - r.right; if (r.left + dx < EDGE) dx = EDGE - r.left;
+    if (r.bottom > vh - EDGE) dy = vh - EDGE - r.bottom; if (r.top + dy < EDGE) dy = EDGE - r.top;
+    if (dx || dy) { tip.style.setProperty('left', (x + dx / k) + 'px'); tip.style.setProperty('top', (y + dy / k) + 'px'); }
+  }
 
   /* ---------- Chart object ---------- */
   function Chart(host, spec) {
@@ -382,8 +399,9 @@
       tip.hidden = false;
       var W = self.plot.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
       var x = p.x + 12; if (x + tw > W) x = Math.max(0, p.x - tw - 12);
-      var y = Math.max(0, Math.min((p.y != null ? p.y : 8) - th / 2, self.plot.clientHeight - th));
-      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      /* p.tipY: a fixed top (under a strip), with p.tipUp the bottom edge to use above it; else centred on the point */
+      var y = p.tipY != null ? p.tipY : Math.max(0, Math.min((p.y != null ? p.y : 8) - th / 2, self.plot.clientHeight - th));
+      placeTip(tip, x, y, p.tipY != null && p.tipUp != null ? p.tipUp : null);   /* DS-46: inside the window */
       if (cross) { cross.setAttribute('x1', p.x); cross.setAttribute('x2', p.x); cross.style.visibility = p.noCross ? 'hidden' : 'visible'; }
       self.dispatch('mcc:point', p.datum);
     }
@@ -1339,10 +1357,309 @@
   /* step colour from a stable kind key the page passes (never from the label): model c1, search c2, gate c6, profile c3 */
   function kindColor(kind) { return { model: 'c1', search: 'c2', gate: 'c6', profile: 'c3' }[kind] || 'other'; }
 
+  /* ---------- Lanes on one time axis (DS-45) ----------
+     Several small plots stacked on one hourly axis, each with its own scale and head, and one hover across them all: a dashed
+     crosshair through every lane and one tooltip with every lane's values for that hour. Lane kinds: band (average with the peak
+     above it), lines, area (one measure filled to the base) and bars (a value per day, stacked, the whole day wide). */
+  var LANE_H = { band: 96, lines: 70, area: 72, bars: 40 };
+  function laneFmt(ln) { return formatter(ln.format); }
+  function laneKeys(c, ln, head) {
+    var keys = el('span', 'mcc-lane__keys', null, head), ser = ln.series || [];
+    function key(cls, kind, label) {
+      var k = el('span', 'mcc-key' + (kind ? ' mcc-key--' + kind : ''), null, keys);
+      el('span', 'mcc-sw ' + cls, null, k).setAttribute('aria-hidden', 'true');
+      el('span', null, label, k);
+    }
+    if (ln.kind === 'band') {
+      if (ser[0]) key('mcc-' + (ser[0].color || 'c1'), 'line', ser[0].legend || ser[0].label);
+      if (ser[1]) key('mcc-' + (ser[0].color || 'c1'), 'band', ser[1].legend || ser[1].label);
+    } else ser.forEach(function (se) { key('mcc-' + (se.color || 'c1'), ln.kind === 'bars' ? null : 'line', se.legend || se.label); });
+    return keys;
+  }
+  /* a path through the points with a value, broken where one is missing */
+  function lanePath(pts, x, y, key) {
+    var d = '', on = false;
+    pts.forEach(function (p, i) {
+      var v = p.v[key];
+      if (v == null) { on = false; return; }
+      d += (on ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; on = true;
+    });
+    return d;
+  }
+  function laneRuns(pts, keys) {
+    var runs = [], cur = null;
+    pts.forEach(function (p, i) {
+      var ok = keys.every(function (k) { return p.v[k] != null; });
+      if (!ok) { if (cur) runs.push(cur); cur = null; return; }
+      if (!cur) cur = []; cur.push(i);
+    });
+    if (cur) runs.push(cur);
+    return runs;
+  }
+  function laneDays(ln) { var m = {}; (ln.data || []).forEach(function (r) { m[r.d] = r.v || {}; }); return m; }
+  function renderLanes(c, W) {
+    var s = c.spec, zone = s.zone, rows = s.data || [], lanes = s.lanes || [];
+    var pts = rows.map(function (r) { var t = toMs(r.t), p = zoned(t, zone); return { t: t, d: p.y + '-' + p.m + '-' + p.d, h: +p.hh, v: r.v || {}, row: r }; });
+    var n = pts.length; if (!n) return;
+    var x = function (i) { return W * i / Math.max(1, n - 1); }, per = W / Math.max(1, n - 1);   /* plots run edge to edge, flush with the heads */
+    var dayIdx = {}; pts.forEach(function (p, i) { if (dayIdx[p.d] == null) dayIdx[p.d] = [i, i]; dayIdx[p.d][1] = i; });
+    var days = Object.keys(dayIdx), opener = lanes.filter(function (ln) { return ln.kind === 'bars' && ln.open; })[0] || null;
+    var first = s.firstDay ? dayStart(s.firstDay, zone) : -Infinity, firstI = 0;
+    while (firstI < n && pts[firstI].t < first) firstI++;
+    var summary = c.t('summary.lanes', { title: s.title || '', from: fmt.day(pts[0].d), to: fmt.day(pts[n - 1].d), zone: fmt.zoneTag(zone),
+      lanes: lanes.map(function (ln) { return ln.title; }).join(', ') }) + ' ' + c.t('lanes.keys') + (opener ? ' ' + c.t('lanes.keysOpen') : '');
+    var box = el('div', 'mcc-lanes' + (c.phone ? ' mcc-lanes--phone' : ''), null, c.plot);   /* phone: each head on its own lines */
+    box.tabIndex = 0; box.setAttribute('role', 'group'); box.setAttribute('aria-label', summary);
+    var plots = [], hatchId = c.id + '-lhatch';
+    lanes.forEach(function (ln, li) {
+      var lane = el('div', 'mcc-lane', null, box), hd = el('div', 'mcc-lane__head', null, lane), lead = el('div', 'mcc-lane__lead', null, hd);
+      el('span', 'mcc-lane__title', ln.title, lead);
+      laneKeys(c, ln, lead);
+      if (ln.note) el('span', 'mcc-lane__note', ln.note, lead);
+      if (ln.now) el('span', 'mcc-lane__now', ln.now, hd);
+      var h = ln.height || LANE_H[ln.kind] || 70; if (c.phone) h = Math.round(h * 0.8);
+      var sv = svg('svg', { 'class': 'mcc-lane__svg', width: W, height: h, viewBox: '0 0 ' + W + ' ' + h, 'aria-hidden': 'true', focusable: 'false' }, lane);
+      if (li === 0) {   /* the no-history hatch, defined once and used by every lane */
+        var pat = svg('pattern', { id: hatchId, width: 5, height: 5, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, svg('defs', null, sv));
+        svg('line', { x1: 0, y1: 0, x2: 0, y2: 5, 'class': 'mcc-hatchline' }, pat);
+      }
+      if (firstI > 0) svg('rect', { x: 0, y: 0, width: Math.max(0, x(firstI) - per / 2), height: h, fill: 'url(#' + hatchId + ')', 'class': 'mcc-nodata' }, sv);
+      plots.push(sv);
+      drawLane(c, ln, sv, pts, x, per, W, h, dayIdx);
+    });
+    /* the shared axis: a tick and label at each day's start; every day up to 8 days, every 2nd to 16, then weekly */
+    var ax = svg('svg', { 'class': 'mcc-lane__svg mcc-lanes__axis', width: W, height: 18, viewBox: '0 0 ' + W + ' 18', 'aria-hidden': 'true', focusable: 'false' }, box);
+    var nd = days.length, step = nd <= 8 ? 1 : nd <= 16 ? 2 : 7, named = step === 1 && W / nd >= 60, k = 0;
+    days.forEach(function (d) {
+      var i = dayIdx[d][0]; if (pts[i].h !== 0) return;
+      if (k++ % step) return;
+      var xx = x(i);
+      svg('line', { x1: xx, x2: xx, y1: 0, y2: 4, 'class': 'mcc-lanes__tick' }, ax);
+      stext(ax, xx, 15, named ? fmt.dayName(d) : fmt.day(d), 'mcc-axis', xx < 24 ? 'start' : xx > W - 24 ? 'end' : 'middle');
+    });
+    var cross = el('div', 'mcc-lanes__cross', null, box); cross.hidden = true;
+    var tip = el('div', 'mcc-tip mcc-lanes__tip', null, box); tip.setAttribute('role', 'status'); tip.hidden = true;
+    var cur = -1;
+    function rowsFor(i) {
+      var p = pts[i], out = [];
+      if (i < firstI) return [{ label: stateWord(c, 'nohist'), value: DASH, note: true }];
+      lanes.forEach(function (ln) {
+        var f = laneFmt(ln), ser = ln.series || [];
+        if (ln.kind === 'bars') {
+          var dv = laneDays(ln)[p.d];
+          ser.forEach(function (se) { out.push({ cls: 'mcc-' + (se.color || 'c1'), label: se.label, value: dv && dv[se.key] != null ? f(dv[se.key]) : DASH }); });
+          if (ln.open && dv) out.push({ label: c.t(canHover() ? 'lanes.openClick' : 'lanes.openTap'), note: true });
+          return;
+        }
+        ser.forEach(function (se, si) {
+          var v = p.v[se.key], sw = ln.kind === 'band' && si > 0 ? null : 'mcc-' + (se.color || (ln.kind === 'band' ? ser[0].color : null) || 'c1');
+          out.push(v == null ? { cls: sw, label: se.label, value: DASH + ' ' + stateWord(c, 'gap') } : { cls: sw, label: se.label, value: f(v) });
+        });
+        (ln.extra || []).forEach(function (ex) {
+          var v = p.v[ex.key], fx = formatter(ex.format || ln.format);
+          out.push({ label: ex.label, value: v == null ? DASH : ex.of != null ? c.t('lanes.of', { value: fx(v), max: fx(ex.of) }) : fx(v) });
+        });
+      });
+      return out;
+    }
+    function show(i) {
+      cur = i; c.laneIdx = i;
+      if (i < 0) { cross.hidden = true; tip.hidden = true; return; }
+      var p = pts[i], xx = x(i), top = plots[0].getBoundingClientRect().top, kz = zoomOf(box);
+      var y0 = (top - box.getBoundingClientRect().top) / kz, y1 = (plots[plots.length - 1].getBoundingClientRect().bottom - box.getBoundingClientRect().top) / kz;
+      cross.hidden = false;
+      cross.style.setProperty('left', xx + 'px'); cross.style.setProperty('top', y0 + 'px'); cross.style.setProperty('height', (y1 - y0) + 'px');
+      clear(tip);
+      el('div', 'mcc-tip__title', fmt.dayName(p.d) + ' · ' + pad2(p.h) + ':00 · ' + fmt.zoneTag(zone), tip);
+      rowsFor(i).forEach(function (r) {
+        var row = el('div', 'mcc-tip__row' + (r.note ? ' mcc-tip__row--note' : ''), null, tip);
+        if (r.cls) el('span', 'mcc-sw ' + r.cls, null, row).setAttribute('aria-hidden', 'true');
+        el('span', 'mcc-tip__k', r.label, row);
+        if (r.value != null) el('span', 'mcc-tip__v', r.value, row);
+      });
+      tip.hidden = false;
+      var tw = tip.offsetWidth, tx = xx + 12; if (tx + tw > W) tx = Math.max(0, xx - tw - 12);
+      placeTip(tip, tx, y0 + 4, null);
+      c.dispatch('mcc:point', { t: p.t, d: p.d, h: p.h, v: p.v });
+    }
+    function open(i) { if (opener && i >= 0) c.dispatch('mcc:open', { lane: opener.key != null ? opener.key : lanes.indexOf(opener), d: pts[i].d, t: pts[i].t }); }
+    function idxAt(ev) {
+      var r = box.getBoundingClientRect(), px = (ev.clientX - r.left) / zoomOf(box);
+      if (px < -4 || px > W + 4) return -1;
+      return Math.max(0, Math.min(n - 1, Math.round(px / W * (n - 1))));
+    }
+    function onBars(ev) { var ln = ev.target.closest ? ev.target.closest('.mcc-lane') : null; return !!(ln && opener && ln === box.children[lanes.indexOf(opener)]); }
+    box.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') show(idxAt(ev)); });
+    box.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') show(-1); });
+    box.addEventListener('pointerup', function (ev) {
+      var i = idxAt(ev); if (i < 0) return;
+      if (ev.pointerType === 'mouse') { if (onBars(ev)) open(i); return; }   /* a click on the bars opens that day */
+      if (cur === i && onBars(ev)) { open(i); return; }                       /* touch: the first tap shows the hour, a second on the bars opens it */
+      show(cur === i ? -1 : i);
+    });
+    box.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        var d = (ev.key === 'ArrowRight' ? 1 : -1) * (ev.shiftKey ? 24 : 1);
+        show(cur < 0 ? n - 1 : Math.max(0, Math.min(n - 1, cur + d)));
+      } else if (ev.key === 'Enter' && cur >= 0 && opener) { ev.preventDefault(); open(cur); }
+      else if (ev.key === 'Escape' && cur >= 0) { ev.preventDefault(); ev.stopPropagation(); show(-1); }   /* the first Escape clears the hour */
+    });
+    box.addEventListener('blur', function () { show(-1); });
+    c.docTap = function (ev) { if (!c.host.contains(ev.target)) show(-1); };
+    document.addEventListener('pointerdown', c.docTap);
+    if (c.laneIdx >= 0 && c.laneIdx < n) show(c.laneIdx);
+  }
+  function drawLane(c, ln, sv, pts, x, per, W, h, dayIdx) {
+    var ser = ln.series || [], base = h - 2, top = ln.kind === 'bars' ? 0 : 14, af = axisFmt(ln);
+    var max = ln.max || 0;
+    if (!ln.max) {
+      if (ln.kind === 'bars') { var dv0 = laneDays(ln); Object.keys(dv0).forEach(function (d) { max = Math.max(max, ser.reduce(function (a, se) { return a + (dv0[d][se.key] || 0); }, 0)); }); }
+      else pts.forEach(function (p) { ser.forEach(function (se) { if (p.v[se.key] != null) max = Math.max(max, p.v[se.key]); }); });
+      if (ln.kind !== 'bars') max = niceTicks(max || 1, 2, false).max;
+    }
+    max = max || 1;
+    var y = linear(0, max, base, top);
+    (ln.grid || []).forEach(function (g) {
+      var v = typeof g === 'number' ? g : g.value, yy = Math.round(y(v)) + 0.5;
+      svg('line', { x1: 0, x2: W, y1: yy, y2: yy, 'class': 'mcc-grid' }, sv);
+      stext(sv, 0, yy - 3, typeof g === 'number' || g.label == null ? af(v) : g.label, 'mcc-axis', 'start');
+    });
+    (ln.refs || []).forEach(function (r) {
+      var yy = Math.round(y(r.value)) + 0.5;
+      svg('line', { x1: 0, x2: W, y1: yy, y2: yy, 'class': 'mcc-lane__ref' }, sv);
+      if (r.label) stext(sv, 0, yy - 3, r.label, 'mcc-lane__reflabel', 'start');
+    });
+    if (ln.kind !== 'bars') svg('line', { x1: 0, x2: W, y1: base + 0.5, y2: base + 0.5, 'class': 'mcc-base' }, sv);
+    if (ln.kind === 'band' && ser.length > 1) {
+      var g = svg('g', { 'class': 'mcc-' + (ser[0].color || 'c1') }, sv), ka = ser[0].key, kp = ser[1].key;
+      laneRuns(pts, [ka, kp]).forEach(function (r) {
+        var up = r.map(function (i, j) { return (j ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(pts[i].v[kp]).toFixed(1); }).join(' ');
+        var dn = r.slice().reverse().map(function (i) { return 'L' + x(i).toFixed(1) + ' ' + y(pts[i].v[ka]).toFixed(1); }).join(' ');
+        if (r.length > 1) svg('path', { d: up + ' ' + dn + ' Z', 'class': 'mcc-band' }, g);
+        svg('path', { d: up, 'class': 'mcc-line mcc-line--peak' }, g);
+      });
+      svg('path', { d: lanePath(pts, x, y, ka), 'class': 'mcc-line mcc-lane__thin' }, g);
+    } else if (ln.kind === 'lines') {
+      ser.forEach(function (se) { svg('path', { d: lanePath(pts, x, y, se.key), 'class': 'mcc-line mcc-lane__thin' }, svg('g', { 'class': 'mcc-' + (se.color || 'c1') }, sv)); });
+    } else if (ln.kind === 'area' && ser[0]) {
+      var se = ser[0], ga = svg('g', { 'class': 'mcc-' + (se.color || 'c1') }, sv);
+      laneRuns(pts, [se.key]).forEach(function (r) {
+        var line = r.map(function (i, j) { return (j ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(pts[i].v[se.key]).toFixed(1); }).join(' ');
+        svg('path', { d: line + ' L' + x(r[r.length - 1]).toFixed(1) + ' ' + base + ' L' + x(r[0]).toFixed(1) + ' ' + base + ' Z', 'class': 'mcc-band' }, ga);
+      });
+      svg('path', { d: lanePath(pts, x, y, se.key), 'class': 'mcc-line mcc-lane__thin' }, ga);
+      var last = null; for (var i = pts.length - 1; i >= 0 && last == null; i--) last = pts[i].v[se.key];
+      if (ln.mark && last != null) {   /* the level now, labelled on its own line */
+        stext(sv, 0, y(last) - 4, fill(ln.mark, { value: laneFmt(ln)(last), pct: ln.max ? fmt.pct(last / ln.max * 100) : '' }), 'mcc-axis mcc-lane__mark', 'start');
+      }
+    } else if (ln.kind === 'bars') {
+      /* one bar the whole day wide, the series stacked bottom-up, scaled to the biggest day shown */
+      var dv = laneDays(ln), gap = per * 24 > 10 ? 2 : 1, kk = base / max;
+      Object.keys(dayIdx).forEach(function (d) {
+        var v = dv[d]; if (!v) return;
+        var a = dayIdx[d][0], b = dayIdx[d][1];
+        var x0 = Math.max(0, x(a) - per / 2) + gap / 2, x1 = Math.min(W, x(b) + per / 2) - gap / 2, acc = 0;
+        ser.forEach(function (se) {
+          var hv = (v[se.key] || 0) * kk; if (!hv) return;
+          svg('rect', { x: x0.toFixed(1), y: (base - acc - hv).toFixed(1), width: Math.max(1, x1 - x0).toFixed(1), height: hv.toFixed(1), 'class': 'mcc-seg mcc-lane__bar mcc-' + (se.color || 'c1') }, sv);
+          acc += hv;
+        });
+      });
+      svg('line', { x1: 0, x2: W, y1: base + 0.5, y2: base + 0.5, 'class': 'mcc-base' }, sv);
+    }
+  }
+  /* the table: one row a day, newest first */
+  function tableLanes(c, wrap) {
+    var s = c.spec, zone = s.zone, lanes = s.lanes || [], byDay = {}, order = [];
+    (s.data || []).forEach(function (r) { var d = zonedDay(toMs(r.t), zone); if (!byDay[d]) { byDay[d] = []; order.push(d); } byDay[d].push(r.v || {}); });
+    var t = el('table', 'dt mcc-dt', null, wrap), hr = el('tr', null, null, el('thead', null, null, t)), cols = [];
+    el('caption', 'vh', c.t('lanes.caption', { title: s.title || '' }), t);
+    el('th', null, c.t('th.day', { zone: fmt.zoneTag(zone) }), hr).scope = 'col';
+    function vals(d, k) { return byDay[d].map(function (v) { return v[k]; }).filter(function (v) { return v != null; }); }
+    lanes.forEach(function (ln) {
+      var f = laneFmt(ln), ser = ln.series || [];
+      if (ln.kind === 'band' && ser.length > 1) {
+        cols.push({ h: ser[0].label, v: function (d) { var a = vals(d, ser[0].key); return a.length ? f(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : DASH; } });
+        cols.push({ h: ser[1].label, v: function (d) { var a = vals(d, ser[1].key); return a.length ? f(Math.max.apply(null, a)) : DASH; } });
+      } else if (ln.kind === 'lines') {
+        ser.forEach(function (se) { cols.push({ h: c.t('lanes.thMax', { label: se.label }), v: function (d) { var a = vals(d, se.key); return a.length ? f(Math.max.apply(null, a)) : DASH; } }); });
+      } else if (ln.kind === 'area') {
+        ser.forEach(function (se) { cols.push({ h: c.t('lanes.thLast', { label: se.label }), v: function (d) { var a = vals(d, se.key); return a.length ? f(a[a.length - 1]) : DASH; } }); });
+      } else if (ln.kind === 'bars') {
+        var dv = laneDays(ln);
+        cols.push({ h: ln.title, bars: true, v: function (d) {
+          var v = dv[d]; if (!v) return DASH;
+          var tot = ser.reduce(function (a, se) { return a + (v[se.key] || 0); }, 0);
+          return f(tot) + ' · ' + ser.map(function (se) { return f(v[se.key] || 0) + ' ' + se.label; }).join(', ');
+        }, open: ln.open ? ln : null });
+      }
+    });
+    cols.forEach(function (col) { el('th', 'num', col.h, hr).scope = 'col'; });
+    var tb = el('tbody', null, null, t);
+    order.slice().reverse().forEach(function (d) {
+      var tr = el('tr', null, null, tb);
+      el('td', null, fmt.dayName(d), tr);
+      cols.forEach(function (col) {
+        var td = el('td', 'num', null, tr), txt = col.v(d);
+        if (col.open && txt !== DASH) {
+          var b = el('button', 'mcc-dt__open', txt, td); b.type = 'button';
+          b.addEventListener('click', function () { c.dispatch('mcc:open', { lane: col.open.key != null ? col.open.key : lanes.indexOf(col.open), d: d }); });
+        } else td.textContent = txt;
+      });
+    });
+  }
+
+  /* ---------- Day strip (DS-45): one bar a day, coloured by its share ----------
+     Every check answered (100%) is up; under 100% warn; under 95% down (spec.warnBelow, spec.downBelow). */
+  function shareFmt(v) { return fmt.isMissing(v) ? DASH : v >= 100 ? '100%' : stripZero((Math.floor(v * 10) / 10).toFixed(1)) + '%'; }   /* never rounds a missed check up to 100% */
+  function dayState(s, v) {
+    if (v == null) return 'none';
+    return v < (s.downBelow != null ? s.downBelow : 95) ? 'down' : v < (s.warnBelow != null ? s.warnBelow : 100) ? 'warn' : 'up';
+  }
+  function renderDaystrip(c, W) {
+    var s = c.spec, rows = s.data || [], n = rows.length; if (!n) return;
+    var f = s.format ? formatter(s.format) : shareFmt, H = s.height || (c.phone ? 22 : 26), seen = {}, cnt = { up: 0, warn: 0, down: 0, none: 0 };
+    var gap = W / n > 8 ? 2 : 1, bw = W / n - gap;
+    rows.forEach(function (r) { var st = dayState(s, r.v); cnt[st]++; seen[st] = true; });
+    var sv = c.svgRoot(W, H + 18, c.t('summary.daystrip', { title: s.title || '', from: fmt.day(rows[0].d), to: fmt.day(rows[n - 1].d), n: n, up: cnt.up, warn: cnt.warn, down: cnt.down }));
+    rows.forEach(function (r, i) {
+      var st = dayState(s, r.v), xx = i * (bw + gap) + gap / 2;
+      svg('rect', { x: xx.toFixed(1), y: st === 'none' ? 0.5 : 0, width: bw.toFixed(1), height: st === 'none' ? H - 1 : H, rx: 1.5, 'class': 'mcc-day mcc-day--' + st }, sv);
+      c.points.push({ key: i, x: xx + bw / 2, y: H / 2, tipY: H + 4, tipUp: -4, noCross: true, title: fmt.dayName(r.d),
+        rows: [r.v == null ? { label: s.valueLabel != null ? s.valueLabel : c.t('daystrip.value'), value: DASH + ' ' + stateWord(c, r.state || 'missing'), note: true }
+          : { cls: 'mcc-day-sw--' + st, label: s.valueLabel != null ? s.valueLabel : c.t('daystrip.value'), value: f(r.v) }]
+          .concat((r.rows || []).map(function (x) { return { label: x.label, value: x.value }; })), datum: r });
+    });
+    rows.forEach(function (r, i) {   /* weekly labels, the first and the last day, never crowding the last */
+      if (i !== n - 1 && (i % 7 || n - 1 - i < 4)) return;
+      var xx = i === 0 ? 0 : i === n - 1 ? W : i * (bw + gap) + gap / 2 + bw / 2;
+      stext(sv, xx, H + 14, fmt.day(r.d), 'mcc-axis', i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle');
+    });
+    c.crossY = null;
+    c.hit = function (px) { var i = Math.max(0, Math.min(n - 1, Math.floor(px / (bw + gap)))); c.focus = i; return c.points[i]; };
+    c.legendItems(['up', 'warn', 'down', 'none'].filter(function (k) { return seen[k]; }).map(function (k) { return { cls: 'mcc-day-sw--' + k, label: c.t('daystrip.' + k) }; }));
+  }
+  function tableDaystrip(c, wrap) {
+    var s = c.spec, f = s.format ? formatter(s.format) : shareFmt, rows = s.data || [];
+    var extra = []; rows.forEach(function (r) { (r.rows || []).forEach(function (x) { if (extra.indexOf(x.label) < 0) extra.push(x.label); }); });
+    var t = el('table', 'dt mcc-dt', null, wrap), hr = el('tr', null, null, el('thead', null, null, t));
+    [c.t('th.day', { zone: fmt.zoneTag(s.zone) }), s.valueLabel != null ? s.valueLabel : c.t('daystrip.value'), c.t('daystrip.th')].concat(extra).forEach(function (h, i) { el('th', i === 0 || i === 2 ? null : 'num', h, hr).scope = 'col'; });
+    var tb = el('tbody', null, null, t);
+    rows.slice().reverse().forEach(function (r) {
+      var tr = el('tr', null, null, tb), st = dayState(s, r.v);
+      el('td', null, fmt.dayName(r.d), tr);
+      el('td', 'num' + (r.v == null ? ' mcc-dt__state' : ''), r.v == null ? DASH : f(r.v), tr);
+      el('td', null, r.v == null ? stateWord(c, r.state || 'missing') : c.t('daystrip.' + st), tr);
+      extra.forEach(function (k) { var m = (r.rows || []).filter(function (x) { return x.label === k; })[0]; el('td', 'num', m ? m.value : DASH, tr); });
+    });
+  }
+
   /* ---------- Registry ---------- */
   var RENDER = { bars: renderColumns, stacked: renderColumns, line: renderLine, band: renderBand, heatmap: renderHeat,
-    funnel: renderFunnel, strip: renderStrip, meter: renderMeter, timeline: renderTimeline };
-  var TABLE = { bars: tableColumns, stacked: tableColumns, line: tableLine, band: tableBand, heatmap: tableHeat, funnel: tableFunnel, strip: tableStrip };
+    funnel: renderFunnel, strip: renderStrip, meter: renderMeter, timeline: renderTimeline, lanes: renderLanes, daystrip: renderDaystrip };
+  var TABLE = { bars: tableColumns, stacked: tableColumns, line: tableLine, band: tableBand, heatmap: tableHeat, funnel: tableFunnel, strip: tableStrip,
+    lanes: tableLanes, daystrip: tableDaystrip };
 
   /* ---------- Small pieces used around charts ---------- */
   function chip(state, text) {
@@ -1369,6 +1686,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.7.1'
+    version: '1.8.0'
   };
 })(window);
