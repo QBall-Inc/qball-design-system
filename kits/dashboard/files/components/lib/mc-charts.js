@@ -1,4 +1,4 @@
-/* MCCharts 1.8.1, the chart kit of the QBall Design System (components/lib/mc-charts.js).
+/* MCCharts 1.8.2, the chart kit of the QBall Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
@@ -9,7 +9,10 @@
         MCCharts.chip(state, text), MCCharts.tz(zone), MCCharts.stateWord(state)
    1.8.0 (Batch 7): types lanes (several plots on one hourly axis, one hover across them; DS-45) and daystrip (one bar a day,
    coloured by its share; DS-45); every tooltip stays inside the window (DS-46). Events: mcc:point, mcc:open (lanes).
-   1.8.1: lanes place each hour by its instant; an hour with no row keeps its width and breaks the lines (missing data as missing). */
+   1.8.1: lanes place each hour by its instant; an hour with no row keeps its width and breaks the lines (missing data as missing).
+   1.8.2: a series value that is null was not read: tooltips and tables say "– not read" (never 0) and totals add only the
+   values read and say they are partial (bars, stacked, diverging, the lanes' bars). Labels: state.notRead, total.partial,
+   summary.partialDays. */
 (function (root) {
   'use strict';
 
@@ -210,7 +213,7 @@
   }
 
   /* ---------- Data-state words, one set for every chart and table: labels state.* ---------- */
-  var STATE_KEY = { missing: 'state.missing', never: 'state.never', nohist: 'state.noHistory', gap: 'state.gap', prelim: 'state.prelim', partial: 'state.partial', notyet: 'state.notYet' };
+  var STATE_KEY = { missing: 'state.missing', notread: 'state.notRead', never: 'state.never', nohist: 'state.noHistory', gap: 'state.gap', prelim: 'state.prelim', partial: 'state.partial', notyet: 'state.notYet' };
   function stateWord(c, k) { return L(STATE_KEY[k] || 'state.' + k, null, c && c.spec && c.spec.labels); }
 
   /* ---------- Scales and ticks ---------- */
@@ -463,9 +466,19 @@
   function valuesOf(d, series) {
     if (d.v == null) return null;
     if (typeof d.v === 'number') { var o = {}; o[series[0].key] = d.v; return o; }
+    if (series.every(function (se) { return d.v[se.key] == null; })) return null;   /* nothing read that day: the no-data day */
     return d.v;
   }
-  function total(vals) { var t = 0; for (var k in vals) t += vals[k] || 0; return t; }
+  /* missing data as missing (1.8.2): a series whose value is null was not read. It is never shown as 0: its tooltip row and
+     table cell read "– not read", and a total adds only the values read and says it is partial. */
+  function total(vals, series) { var t = 0; series.forEach(function (se) { var v = vals[se.key]; if (v != null) t += v; }); return t; }
+  function partial(vals, series) { return series.some(function (se) { return vals[se.key] == null; }); }
+  function notRead(c) { return stateWord(c, 'notread') || stateWord(c, 'missing'); }
+  function valText(c, f, v) { return v == null ? DASH + ' ' + notRead(c) : f(v); }
+  function totalText(c, f, vals, series) {
+    var t = f(total(vals, series));
+    return partial(vals, series) ? (c.t('total.partial', { value: t }) || t) : t;
+  }
 
   /* Diverging columns (spec.below = the series key drawn under the centre line): one series rises above the
      line, the other hangs below it, on one shared scale; e.g. feedback per day, up votes over down votes. */
@@ -522,7 +535,7 @@
     var H = small ? (s.height || 44) : (s.height || (c.phone ? 170 : 200));
     var f = formatter(s.format), af = axisFmt(s);
     var max = 0, flags = {};
-    data.forEach(function (d) { var v = valuesOf(d, series); if (v) max = Math.max(max, total(v)); });
+    data.forEach(function (d) { var v = valuesOf(d, series); if (v) max = Math.max(max, total(v, series)); });
     var nt = niceTicks(max, c.phone ? 3 : 4, (s.format || 'count') === 'count');
     var M = small ? { l: 1, r: 1, t: 2, b: 2 } : { l: leftPad(c, nt.ticks, af), r: 6, t: s.firstDay ? 20 : 8, b: 20 };
     var sv = c.svgRoot(W, H, summaryColumns(c, series, f));
@@ -539,7 +552,7 @@
         svg('rect', { x: M.l + i * band + 0.5, y: M.t, width: Math.max(1, band - 1), height: ph, fill: c.hatch, 'class': 'mcc-nodata' }, gb);
         if (!small) svg('rect', { x: cx - 3, y: base - 1, width: 6, height: 1, 'class': 'mcc-dashmark' }, gb);
       } else {
-        var t = total(vals);
+        var t = total(vals, series);
         if (t === 0) {
           flags.zero = true;
           svg('rect', { x: x, y: base - 2, width: bw, height: 2, 'class': 'mcc-zero' }, gb);
@@ -581,21 +594,23 @@
     var rows = [];
     if (!vals) rows.push({ label: stateWord(c, d.state || 'missing'), value: DASH, note: true });
     else {
-      series.slice().reverse().forEach(function (se) { rows.push({ cls: 'mcc-' + se.color, label: se.label, value: f(vals[se.key] || 0) }); });
-      if (series.length > 1) rows.push({ label: c.t('tip.total'), value: f(total(vals)) });
+      series.slice().reverse().forEach(function (se) { rows.push({ cls: 'mcc-' + se.color, label: se.label, value: valText(c, f, vals[se.key]) }); });
+      if (series.length > 1) rows.push({ label: c.t('tip.total'), value: totalText(c, f, vals, series) });
       if (d.prelim) rows.push({ label: stateWord(c, 'prelim'), note: true });
     }
     return { key: i, x: cx, y: 20, title: fmt.dayName(d.d) + ' · ' + fmt.zoneTag(s.zone), rows: rows, datum: d };
   }
   function summaryColumns(c, series, f) {
-    var s = c.spec, data = s.data, n = data.length, sum = 0, missing = 0, best = null;
+    var s = c.spec, data = s.data, n = data.length, sum = 0, missing = 0, part = 0, best = null;
     data.forEach(function (d) {
       var v = valuesOf(d, series); if (!v) { missing++; return; }
-      var t = total(v); sum += t; if (!best || t > best.t) best = { t: t, d: d.d };
+      if (partial(v, series)) part++;
+      var t = total(v, series); sum += t; if (!best || t > best.t) best = { t: t, d: d.d };
     });
     var txt = c.t('summary.columns', { title: s.title || '', from: fmt.day(data[0].d), to: fmt.day(data[n - 1].d), zone: fmt.zoneTag(s.zone), total: f(sum) });
     if (best) txt += c.t('summary.highest', { value: f(best.t), day: fmt.day(best.d) });
     if (missing) txt += c.t('summary.missingDays', { n: missing });
+    if (part) txt += c.t('summary.partialDays', { n: part });
     return txt + '.';
   }
   function firstDayRule(c, sv, idx, xAt, M, H) {
@@ -620,8 +635,8 @@
         td.textContent = DASH + ' ' + stateWord(c, d.state || 'missing');
         return;
       }
-      series.forEach(function (se) { el('td', 'num', f(vals[se.key] || 0), tr); });
-      if (series.length > 1) el('td', 'num', f(total(vals)), tr);
+      series.forEach(function (se) { el('td', 'num' + (vals[se.key] == null ? ' mcc-dt__state' : ''), valText(c, f, vals[se.key]), tr); });
+      if (series.length > 1) el('td', 'num', totalText(c, f, vals, series), tr);
       if (d.prelim) { var last = tr.lastChild; el('span', 'mcc-flagtext', ' ' + c.t('table.prelim'), last); }
     });
   }
@@ -1457,7 +1472,7 @@
         var f = laneFmt(ln), ser = ln.series || [];
         if (ln.kind === 'bars') {
           var dv = laneDays(ln)[p.d];
-          ser.forEach(function (se) { out.push({ cls: 'mcc-' + (se.color || 'c1'), label: se.label, value: dv && dv[se.key] != null ? f(dv[se.key]) : DASH }); });
+          ser.forEach(function (se) { out.push({ cls: 'mcc-' + (se.color || 'c1'), label: se.label, value: !dv ? DASH : valText(c, f, dv[se.key]) }); });
           if (ln.open && dv) out.push({ label: c.t(canHover() ? 'lanes.openClick' : 'lanes.openTap'), note: true });
           return;
         }
@@ -1602,8 +1617,8 @@
         var dv = laneDays(ln);
         cols.push({ h: ln.title, bars: true, v: function (d) {
           var v = dv[d]; if (!v) return DASH;
-          var tot = ser.reduce(function (a, se) { return a + (v[se.key] || 0); }, 0);
-          return f(tot) + ' · ' + ser.map(function (se) { return f(v[se.key] || 0) + ' ' + se.label; }).join(', ');
+          if (ser.every(function (se) { return v[se.key] == null; })) return DASH;
+          return totalText(c, f, v, ser) + ' · ' + ser.map(function (se) { return v[se.key] == null ? se.label + ' ' + notRead(c) : f(v[se.key]) + ' ' + se.label; }).join(', ');
         }, open: ln.open ? ln : null });
       }
     });
@@ -1698,6 +1713,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.8.1'
+    version: '1.8.2'
   };
 })(window);
