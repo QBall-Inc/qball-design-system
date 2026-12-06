@@ -11,11 +11,8 @@ import { GridBg } from "./GridBg";
 
 // vitest-canvas-mock records every operation on the 2D context. Assert on the
 // recorded DRAW operations (the canvas's output), not on spy call-counts.
-interface MockCtx extends CanvasRenderingContext2D {
-  __getDrawCalls: () => Array<{ type: string }>;
-}
 function drawTypes(canvas: HTMLCanvasElement): string[] {
-  const ctx = canvas.getContext("2d") as unknown as MockCtx;
+  const ctx = canvas.getContext("2d")!;
   return ctx.__getDrawCalls().map((c) => c.type);
 }
 
