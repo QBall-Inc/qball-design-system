@@ -75,6 +75,8 @@ const PROBES = [
   "DS-44 part tiles: state tones, equal widths, columns by the box's width, a hidden reason",
   "DS-45 lanes on one axis and the day strip: one hover, ref labels, shares by colour",
   "DS-45 an hour with no row is a gap in time, not closed up",
+  "BLD 12-06 stacked: a null series reads not read, never 0; its total is partial",
+  "BLD 12-06 lanes bars lane: a null series reads not read; the day total is partial",
   "DS-47 next-step note: 12 px secondary text on bg-primary, label in primary",
   "DS-48 dark: green and clay bar fills sit back; lines keep full strength",
   "DS-21 a listed zone gets its own tag and hours",

@@ -1,8 +1,8 @@
 {
-  "kit": "1.4.0",
-  "artifact": "1796440463-21a3",
+  "kit": "1.4.1",
+  "artifact": "1796577227-1124",
   "scripts": {
-    "components/lib/mc-charts.js": "1.8.1",
+    "components/lib/mc-charts.js": "1.8.2",
     "components/lib/mc-ui.js": "1.6.0"
   },
   "items": [
@@ -56,7 +56,7 @@
   ],
   "verbatim": {
     "components/bundle.css": "7ab0b775b35bbcbd6fa6a0aff381e34c4bcd48d01c249387ba73f301c005e852",
-    "components/lib/mc-charts.js": "a89c677ea124c595d25e2e136b4e112c3a7a3a5db5a7f35dee1d6c35fc4c3be0",
+    "components/lib/mc-charts.js": "8a515c6ea58bdc143368f88f70e627d312266d837da07c2de5266ef02880f5e0",
     "components/lib/mc-ui.js": "ed3636d1e97a9a919a23a461bf464c146406826f719f922d2f8c4a70ec06c70b",
     "licences/OFL-FiraCode.txt": "126cd7bf732b86f42885f1fbf682e6aeea456672c7fdb99f2d557ec44e468a28",
     "licences/OFL-InstrumentSerif.txt": "16efe1afb781c078d787a23791af62d32785f1b8cf108dae1d408f1f27cceaa7",

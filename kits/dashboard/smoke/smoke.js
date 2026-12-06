@@ -1644,6 +1644,142 @@
       );
     return fails.length ? fails.join("; ") : true;
   });
+  // the build's bug report on kit 1.4.0 (changes log 2026-12-06, 'missing data as missing'): a series value that is null
+  // was not read, so it is never shown as 0, and a total that leaves it out says it is partial (MCCharts 1.8.2)
+  var NOT_READ = "– [[state.notRead]]";
+  probe(
+    "BLD 12-06 stacked: a null series reads not read, never 0; its total is partial",
+    function () {
+      var fails = [];
+      function want(ok, what) {
+        if (!ok) fails.push(what);
+      }
+      // day 0 full, day 1 with b not read, day 2 full, day 3 nothing read (the no-data day)
+      var vals = [
+        { a: 3, b: 2 },
+        { a: 5, b: null },
+        { a: 1, b: 1 },
+        { a: null, b: null },
+      ];
+      var el = host("chart-notread");
+      var ch = C.mount(el, {
+        type: "stacked",
+        title: "D:notread",
+        series: [
+          { key: "a", label: "D:a", color: "c6" },
+          { key: "b", label: "D:b", color: "c1" },
+        ],
+        data: days(4, function (d, i) {
+          return { d: d, v: vals[i] };
+        }),
+      });
+      // tooltip: a real pointer event on day 1's bar
+      var bar = $$("rect.mcc-c6", el)[1];
+      if (!bar) return "no bar for day 1";
+      var r = bar.getBoundingClientRect();
+      bar.ownerSVGElement.dispatchEvent(
+        new PointerEvent("pointermove", {
+          bubbles: true,
+          pointerType: "mouse",
+          clientX: r.left + r.width / 2,
+          clientY: r.top + r.height / 2,
+        }),
+      );
+      var tip = $(".mcc-tip", el);
+      var rows = tip
+        ? $$(".mcc-tip__row", tip).map(function (row) {
+            return row.textContent;
+          })
+        : [];
+      var bRow = rows.filter(function (t) {
+        return t.indexOf("D:b") >= 0;
+      })[0];
+      want(bRow && bRow.indexOf(NOT_READ) >= 0, "tooltip row for b: " + JSON.stringify(bRow));
+      want(
+        rows.some(function (t) {
+          return t.indexOf("[[total.partial]] 5") >= 0;
+        }),
+        "tooltip total partial 5: " + JSON.stringify(rows),
+      );
+      // the table view
+      ch.setTable(true);
+      var trs = $$("table.mcc-dt tbody tr", el).map(function (tr) {
+        return $$("td", tr).map(function (td) {
+          return td.textContent;
+        });
+      });
+      var d1 = trs[1] || [];
+      want(d1[2] === NOT_READ, "table day 1, b cell: " + JSON.stringify(d1[2]));
+      want(d1[3] === "[[total.partial]] 5", "table day 1 total: " + JSON.stringify(d1[3]));
+      var d3 = trs[3] || [];
+      want(
+        d3.length === 2 && d3[1] === "– [[state.missing]]",
+        "table day 3 (nothing read) is the no-data day: " + JSON.stringify(d3),
+      );
+      // the spoken summary
+      var said =
+        ($("svg[role=img]", el) || { getAttribute: function () {} }).getAttribute("aria-label") ||
+        "";
+      want(
+        said.indexOf("[[summary.partialDays.one]]") >= 0,
+        "summary names the partial day: " + said,
+      );
+      want(
+        said.indexOf("[[summary.missingDays.one]]") >= 0,
+        "summary names the no-data day: " + said,
+      );
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+  probe(
+    "BLD 12-06 lanes bars lane: a null series reads not read; the day total is partial",
+    function () {
+      var t0 = Date.UTC(2026, 10, 1);
+      var hours = [];
+      for (var h = 0; h < 48; h++) hours.push({ t: t0 + h * 3600000, v: { cpu: 10 } });
+      var el = host("chart-lanes-notread");
+      var ch = C.mount(el, {
+        type: "lanes",
+        title: "D:notread",
+        data: hours,
+        lanes: [
+          {
+            key: "cpu",
+            kind: "lines",
+            title: "D:cpu",
+            format: "pct",
+            max: 100,
+            series: [{ key: "cpu", label: "D:avg", color: "c1" }],
+          },
+          {
+            key: "items",
+            kind: "bars",
+            title: "D:items",
+            data: [
+              { d: "2026-11-01", v: { b: 3, g: 2 } },
+              { d: "2026-11-02", v: { b: 4, g: null } },
+            ],
+            series: [
+              { key: "b", label: "D:blogs", color: "c6" },
+              { key: "g", label: "D:tg", color: "c4" },
+            ],
+          },
+        ],
+      });
+      ch.setTable(true);
+      var cells = $$("table td", el).map(function (td) {
+        return td.textContent;
+      });
+      var cell = cells.filter(function (t) {
+        return t.indexOf("D:blogs") >= 0 && t.indexOf("4") >= 0;
+      })[0];
+      if (!cell) return "no table cell for day 2's bars: " + JSON.stringify(cells);
+      var fails = [];
+      if (cell.indexOf("D:tg [[state.notRead]]") < 0) fails.push("tg is not 'not read'");
+      if (cell.indexOf("[[total.partial]] 4") !== 0) fails.push("the total is not marked partial");
+      return fails.length ? fails.join("; ") + ": " + JSON.stringify(cell) : true;
+    },
+  );
   probe("DS-47 next-step note: 12 px secondary text on bg-primary, label in primary", function () {
     var n = $("#nextnote");
     var got = {

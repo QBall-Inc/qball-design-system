@@ -2,6 +2,12 @@
 
 Kit versions are their own semver, separate from the npm packages: a new batch of items is a minor release, a fix is a patch, and a removed or renamed file or class is a major release.
 
+## 1.4.1 (2026-12-06)
+
+- Copies design system version `1796577227-1124` (MCCharts 1.8.2; `bundle.css`, MCUI 1.6.0 and `tokens.css` unchanged).
+- Fix, missing data as missing: in `bars`, `stacked` and diverging columns and the lanes' `bars` lane, a series whose value is `null` was not read. Its tooltip row and table cell now read "– not read", never 0. A total adds only the values read and says it is partial ("5, partial"). A day whose every series is `null` is the no-data day, the same as `v: null`. The spoken summary adds how many days have a part not read. In 1.4.0 a `null` series showed as 0 and its total looked complete. The bars themselves were already drawn right.
+- New label keys: `state.notRead` (falls back to `state.missing`), `total.partial`, `summary.partialDays`, `summary.partialDays.one`.
+
 ## 1.4.0 (2026-12-04)
 
 - Copies design system version `1796440463-21a3` (MCCharts 1.8.1, MCUI 1.6.0; `tokens.css` unchanged): adds items DS-44 to DS-48, from the System screen. The design system is now named QBall Design System (was Ashay Kubal Design System); the copied files' header comments say so, and nothing else in them changed.
