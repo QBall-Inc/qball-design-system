@@ -526,13 +526,14 @@ describe("GraphCanvas options and copy", () => {
   });
 
   it("shows the touch hint, not the mouse hint, on a coarse pointer", async () => {
-    const original = window.matchMedia;
-    window.matchMedia = (query: string) =>
-      ({ matches: query === "(pointer: coarse)" }) as MediaQueryList;
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) => ({ matches: query === "(pointer: coarse)" }) as MediaQueryList,
+    );
     try {
       await mountCanvas({ data: syntheticBundle() });
     } finally {
-      window.matchMedia = original;
+      vi.unstubAllGlobals();
     }
     expect(host.querySelector(".gc-hint")!.textContent).toBe(DEFAULT_CANVAS_LABELS.hintCoarse);
     // The default wording matches the consumer site's how-to line exactly.
