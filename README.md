@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  <strong>Write-up:</strong> <a href="https://ashaykubal.com/projects/qball-design-system/">QBall Design System on ashaykubal.com</a>
+</p>
+
+<p align="center">
   <a href="https://www.npmjs.com/package/@qball-inc/tokens"><img src="https://img.shields.io/npm/v/@qball-inc/tokens?color=3F6B5B&label=%40qball-inc%2Ftokens" alt="@qball-inc/tokens on npm"></a>
   <a href="https://www.npmjs.com/package/@qball-inc/react"><img src="https://img.shields.io/npm/v/@qball-inc/react?color=3F6B5B&label=%40qball-inc%2Freact" alt="@qball-inc/react on npm"></a>
   <a href="https://www.npmjs.com/package/@qball-inc/elements"><img src="https://img.shields.io/npm/v/@qball-inc/elements?color=3F6B5B&label=%40qball-inc%2Felements" alt="@qball-inc/elements on npm"></a>
