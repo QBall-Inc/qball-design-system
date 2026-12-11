@@ -2333,3 +2333,16 @@ html.is-locked { overflow: hidden; }
 [data-theme="dark"] .mcc-sw.mcc-c4:not(.mcc-sw--dots):not(.mcc-key--line .mcc-sw) { fill: color-mix(in oklch, var(--chart-4) 62%, var(--bg-primary)); background: color-mix(in oklch, var(--chart-4) 62%, var(--bg-primary)); }
 [data-theme="dark"] .mcc-seg.mcc-c4, [data-theme="dark"] .mcc-c4 .mcc-seg { stroke: color-mix(in oklch, var(--chart-4) 62%, var(--bg-primary)); }
 [data-theme="dark"] .mcc-sw.mcc-c6:not(.mcc-sw--dots):not(.mcc-key--line .mcc-sw) { box-shadow: none; }
+
+/* ==========================================================================
+   Batch 8 (DS-49), from the System screen (design, 12-11)
+   ========================================================================== */
+/* ---------- Part tile: not read (DS-49) ----------
+   button.ptile.ptile--unread: the console could not read the part's source, so its state is unknown, not off. A solid muted edge
+   over the charts' no-data hatch (135-degree --border-default lines) on --bg-surface; the figure reads 'not read' in
+   text-secondary, italic; the word 'not read' goes in the tile's hidden text and the reason line starts 'Not read.' with the
+   server's reason. Off (.ptile--off, unplugged on purpose) stays the dashed edge on no fill. The panel dot .rag--unread is a
+   muted ring with the same hatch inside. Dark uses the same tokens: there is no tint to mix. */
+.ptile--unread { border-color: var(--text-muted); background: repeating-linear-gradient(135deg, var(--border-default) 0 1px, transparent 1px 6px), var(--bg-surface); }
+.ptile--unread .ptile__fig { color: var(--text-secondary); font-style: italic; }
+.rag--unread { background: repeating-linear-gradient(135deg, var(--text-muted) 0 1px, transparent 1px 3px); border: 1.5px solid var(--text-muted); }

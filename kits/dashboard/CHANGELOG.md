@@ -2,6 +2,13 @@
 
 Kit versions are their own semver, separate from the npm packages: a new batch of items is a minor release, a fix is a patch, and a removed or renamed file or class is a major release.
 
+## 1.5.0 (2026-12-11)
+
+- Copies design system version `1796973816-a505` (MCCharts 1.8.3; MCUI 1.6.0 and `tokens.css` unchanged): adds item DS-49 and fixes the daily axis.
+- Components: part tile state "not read" (`.ptile--unread`), for a part whose source could not be read: its state is unknown, not off. A solid muted edge over the charts' no-data hatch on the surface colour, and the figure in secondary text, italic. Its panel dot (`.rag--unread`) is a muted ring with the same hatch inside. Off (`.ptile--off`, unplugged on purpose) is unchanged. Dark uses the same tokens. The PartTiles component page gives the wording: the figure and hidden text "not read", and a reason line that starts "Not read." with the server's reason (DS-49).
+- Fix: a daily line's axis now steps by whole days (1, 2 or 7). In 1.4.1, a 7 or 8 day range on a chart wider than about 900 px used a 12-hour step and labelled each date twice.
+- No new label keys.
+
 ## 1.4.1 (2026-12-06)
 
 - Copies design system version `1796577227-1124` (MCCharts 1.8.2; `bundle.css`, MCUI 1.6.0 and `tokens.css` unchanged).
