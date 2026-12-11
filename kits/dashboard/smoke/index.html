@@ -684,6 +684,34 @@
             </div>
           </div>
 
+          <!-- DS-49 part tile not read, beside an off tile (its own box, so DS-44's 4 / 3 / 4 grid is untouched), and its panel dot -->
+          <div class="ptiles" id="ptiles-unread">
+            <div class="pgroups">
+              <div class="pgroup pgroup--n2" role="group" aria-labelledby="pg-u">
+                <p class="pgroup__label" id="pg-u">D:groupU</p>
+                <div class="pgroup__row">
+                  <button type="button" class="ptile ptile--unread" id="pt-unread">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:src1</span
+                      ><span class="ptile__fig">D:notread</span
+                      ><span class="vh">D:notread</span></span
+                    >
+                  </button>
+                  <button type="button" class="ptile ptile--off" id="pt-off2">
+                    <span class="ptile__t"
+                      ><span class="ptile__name">D:src2</span><span class="ptile__fig">D:none</span
+                      ><span class="vh">D:off</span></span
+                    >
+                  </button>
+                </div>
+              </div>
+            </div>
+            <p>
+              <span class="rag rag--unread" id="rag-unread"></span>
+              <span class="rag rag--off" id="rag-off"></span>
+            </p>
+          </div>
+
           <!-- DS-47 next-step note -->
           <p class="nextnote" id="nextnote"><b>D:next</b> D:sentence</p>
 

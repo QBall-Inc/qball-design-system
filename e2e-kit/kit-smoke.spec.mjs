@@ -78,6 +78,8 @@ const PROBES = [
   "BLD 12-06 stacked: a null series reads not read, never 0; its total is partial",
   "BLD 12-06 lanes bars lane: a null series reads not read; the day total is partial",
   "DS-47 next-step note: 12 px secondary text on bg-primary, label in primary",
+  "DS-49 part tile not read: muted edge over the no-data hatch, italic figure, hatched dot",
+  "BLD 12-08 daily line on a wide chart: one axis label per date (7 and 8 days, one and two series)",
   "DS-48 dark: green and clay bar fills sit back; lines keep full strength",
   "DS-21 a listed zone gets its own tag and hours",
   "DS-21 the kit writes no words of its own",

@@ -1849,6 +1849,126 @@
     return fails.length ? fails.join("; ") : true;
   });
 
+  // ---- Batch 8: DS-49 part tile 'not read', and the build's 12-08 daily axis report (MCCharts 1.8.3)
+  probe(
+    "DS-49 part tile not read: muted edge over the no-data hatch, italic figure, hatched dot",
+    function () {
+      var fails = [];
+      function want(ok, what) {
+        if (!ok) fails.push(what);
+      }
+      var muted = resolved("color", "var(--text-muted)");
+      var t = $("#pt-unread");
+      want(
+        css(t, "border-top-style") === "solid",
+        "unread edge solid: " + css(t, "border-top-style"),
+      );
+      want(
+        css(t, "border-top-color") === muted,
+        "unread edge " + css(t, "border-top-color") + " want " + muted,
+      );
+      var surface = resolved("background-color", "var(--bg-surface)");
+      want(
+        css(t, "background-color") === surface,
+        "unread ground " + css(t, "background-color") + " want " + surface,
+      );
+      var hatch = css(t, "background-image");
+      var line = resolved("color", "var(--border-default)");
+      want(
+        /^repeating-linear-gradient\(135deg,/.test(hatch) && hatch.indexOf(line) >= 0,
+        "unread hatch (135deg, border-default " + line + "): " + hatch,
+      );
+      var fig = $(".ptile__fig", t);
+      var sec = resolved("color", "var(--text-secondary)");
+      want(css(fig, "color") === sec, "figure " + css(fig, "color") + " want " + sec);
+      want(css(fig, "font-style") === "italic", "figure italic: " + css(fig, "font-style"));
+      var off = $("#pt-off2");
+      want(
+        css(off, "border-top-style") === "dashed" &&
+          css(off, "background-color") === "rgba(0, 0, 0, 0)" &&
+          css(off, "background-image") === "none",
+        "off beside it stays dashed with no fill",
+      );
+      want(
+        Math.abs(t.offsetWidth - off.offsetWidth) <= 1,
+        "same width as off: " + t.offsetWidth + " / " + off.offsetWidth,
+      );
+      var dot = $("#rag-unread");
+      want(
+        css(dot, "border-top-style") === "solid" && css(dot, "border-top-color") === muted,
+        "dot ring " +
+          css(dot, "border-top-style") +
+          " " +
+          css(dot, "border-top-color") +
+          " want solid " +
+          muted,
+      );
+      var dh = css(dot, "background-image");
+      want(
+        /^repeating-linear-gradient\(135deg,/.test(dh) && dh.indexOf(muted) >= 0,
+        "dot hatch: " + dh,
+      );
+      want(
+        dot.offsetWidth === 10 && dot.offsetHeight === 10,
+        "dot 10 px: " + dot.offsetWidth + "x" + dot.offsetHeight,
+      );
+      want(css($("#rag-off"), "border-top-style") === "dashed", "off dot stays dashed");
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+
+  probe(
+    "BLD 12-08 daily line on a wide chart: one axis label per date (7 and 8 days, one and two series)",
+    function () {
+      var fails = [];
+      [7, 8].forEach(function (n) {
+        [1, 2].forEach(function (k) {
+          var el = host("chart-axis-" + n + "-" + k);
+          el.style.width = "1100px"; // wider than about 900 px: where 1.8.2 picked a 12-hour step
+          var ser =
+            k === 2
+              ? [
+                  { key: "a", label: "D:a", color: "c1" },
+                  { key: "b", label: "D:b", color: "c2" },
+                ]
+              : [{ key: "v", label: "D:a", color: "c1" }];
+          C.mount(el, {
+            type: "line",
+            title: "D:axis",
+            daily: true,
+            series: ser,
+            data: days(n, function (d, i) {
+              return { t: d, v: k === 2 ? { a: 3 + i, b: 2 } : 3 + i };
+            }),
+          });
+          var texts = $$("text.mcc-axis", el);
+          var bottom = Math.max.apply(
+            null,
+            texts.map(function (x) {
+              return +x.getAttribute("y");
+            }),
+          );
+          var labs = texts
+            .filter(function (x) {
+              return +x.getAttribute("y") === bottom;
+            })
+            .map(function (x) {
+              return x.textContent;
+            });
+          var dup = labs.filter(function (l, i) {
+            return labs.indexOf(l) !== i;
+          });
+          if (labs.length < 2 || labs.length > n || dup.length)
+            fails.push(
+              n + " days, " + k + " series: " + labs.length + " labels [" + labs.join(" ") + "]",
+            );
+          el.remove(); // a 1,100 px host would widen the page on a phone
+        });
+      });
+      return fails.length ? fails.join("; ") : true;
+    },
+  );
+
   // ---- DS-21 neutrality: every word the kit shows or speaks came from a label marker or the page's data
   probe("DS-21 the kit writes no words of its own", function () {
     charts.bars.setTable(true); // the table view and its toggle carry words too

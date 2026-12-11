@@ -1,4 +1,4 @@
-/* MCCharts 1.8.2, the chart kit of the QBall Design System (components/lib/mc-charts.js).
+/* MCCharts 1.8.3, the chart kit of the QBall Design System (components/lib/mc-charts.js).
    One vanilla file, no dependencies. Builds every node with createElement / createElementNS
    and sets text with textContent only. Colours come from the chart-* tokens (the Charts block of components/bundle.css),
    so a theme switch needs no redraw. The file holds no wording: every visible or spoken string is a label the
@@ -12,7 +12,8 @@
    1.8.1: lanes place each hour by its instant; an hour with no row keeps its width and breaks the lines (missing data as missing).
    1.8.2: a series value that is null was not read: tooltips and tables say "– not read" (never 0) and totals add only the
    values read and say they are partial (bars, stacked, diverging, the lanes' bars). Labels: state.notRead, total.partial,
-   summary.partialDays. */
+   summary.partialDays.
+   1.8.3: a daily line's axis steps by whole days, so a 7 or 8 day range no longer labels each date twice. */
 (function (root) {
   'use strict';
 
@@ -904,7 +905,8 @@
   function timeAxis(c, sv, x, t0, t1, s, M, H, W) {
     var g = svg('g', null, sv), span = t1 - t0, pw = W - M.l - M.r;
     var maxL = Math.max(2, Math.floor(pw / (c.phone ? 52 : 64)));
-    var steps = [3600000, 3 * 3600000, 6 * 3600000, 12 * 3600000, 86400000, 2 * 86400000, 7 * 86400000];
+    /* a daily series steps by whole days: a step under a day would label each date twice (1.8.3) */
+    var steps = s.daily ? [86400000, 2 * 86400000, 7 * 86400000] : [3600000, 3 * 3600000, 6 * 3600000, 12 * 3600000, 86400000, 2 * 86400000, 7 * 86400000];
     var step = steps.find(function (st) { return span / st <= maxL; }) || 14 * 86400000;
     var off = s.daily ? 0 : zoneOffset(t0, s.zone);
     var start = Math.ceil((t0 + off) / step) * step - off;
@@ -1713,6 +1715,6 @@
     states: STATE_KEY,                                   /* state -> its label key */
     stateWord: function (state) { return stateWord(null, state); },
     configure: configure,
-    version: '1.8.2'
+    version: '1.8.3'
   };
 })(window);
